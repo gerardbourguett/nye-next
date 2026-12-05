@@ -1,0 +1,543 @@
+/* Sandbox for /testing. Same palette as the relay (theme tokens + emerald),
+   scoped to this route; nothing here changes shared tokens. */
+.root {
+  --relay-ground: var(--background);
+  --relay-ink: var(--foreground);
+  --relay-muted: var(--muted-foreground);
+  --relay-line: var(--border);
+  --relay-highlight: var(--color-emerald-500, oklch(69.6% 0.17 162.48));
+  --relay-highlight-text: var(--color-emerald-700, oklch(50.8% 0.118 165.6));
+  /* Neutral dark ink for marks drawn on top of the emerald fill. */
+  --relay-on-highlight: oklch(0.2 0 0);
+  --relay-pending: color-mix(in oklab, var(--relay-muted) 16%, var(--relay-ground));
+  flex: 1;
+  color: var(--relay-ink);
+  background: var(--relay-ground);
+  font-family: var(--font-sans), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 4rem;
+}
+
+:global(.dark) .root {
+  --relay-highlight-text: var(--relay-highlight);
+}
+
+.root :focus-visible {
+  outline: 2px solid var(--relay-ink);
+  outline-offset: 3px;
+}
+
+.container {
+  width: min(100% - 2rem, 76rem);
+  margin-inline: auto;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Header */
+.header {
+  padding-block: 2rem 1.25rem;
+}
+
+.banner {
+  display: inline-block;
+  margin: 0 0 1rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--relay-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+}
+
+.lede {
+  max-width: 46rem;
+  margin: 1rem 0 0;
+  color: var(--relay-muted);
+  line-height: 1.5;
+}
+
+/* Shared clock and scrubber */
+.controls {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-block: 0.75rem 1rem;
+  background: var(--relay-ground);
+  border-block: 1px solid var(--relay-line);
+}
+
+.clockRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.readout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+}
+
+.readout output {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout output span {
+  font-weight: 400;
+  color: var(--relay-muted);
+}
+
+.status {
+  color: var(--relay-muted);
+  font-size: 0.8125rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--relay-ink);
+  background: var(--relay-ground);
+  color: var(--relay-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--relay-ink);
+  color: var(--relay-ground);
+}
+
+.button[aria-pressed="true"] {
+  background: var(--relay-ink);
+  color: var(--relay-ground);
+}
+
+.button:disabled {
+  border-color: var(--relay-line);
+  color: var(--relay-muted);
+  cursor: default;
+}
+
+.scrubber {
+  position: relative;
+  margin-top: 0.75rem;
+  height: 2.75rem;
+}
+
+.ticks {
+  position: absolute;
+  inset: 0 0.5rem;
+  pointer-events: none;
+}
+
+.tick {
+  position: absolute;
+  top: 0.25rem;
+  width: 2px;
+  height: 0.75rem;
+  margin-left: -1px;
+  background: color-mix(in oklab, var(--relay-muted) 60%, var(--relay-ground));
+}
+
+.range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: grab;
+}
+
+.range:active {
+  cursor: grabbing;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--relay-muted);
+}
+
+.range::-moz-range-track {
+  height: 2px;
+  background: var(--relay-muted);
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 1.75rem;
+  margin-top: -0.875rem;
+  border: 2px solid var(--relay-ground);
+  background: var(--relay-ink);
+}
+
+.range::-moz-range-thumb {
+  width: 1rem;
+  height: 1.75rem;
+  border: 2px solid var(--relay-ground);
+  border-radius: 0;
+  background: var(--relay-ink);
+}
+
+.range:disabled {
+  opacity: 0.5;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-top: 1.5rem;
+  border-bottom: 1px solid var(--relay-ink);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  background: transparent;
+  color: var(--relay-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab small {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--relay-ink);
+  background: var(--relay-ink);
+  color: var(--relay-ground);
+}
+
+.panel {
+  padding-top: 1.25rem;
+}
+
+.caption {
+  max-width: 52rem;
+  margin: 0 0 1.25rem;
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--relay-highlight);
+  color: var(--relay-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.credit {
+  margin: 1rem 0 0;
+  color: var(--relay-muted);
+  font-size: 0.75rem;
+}
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--relay-muted);
+  font-size: 0.8125rem;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.swatch,
+.tileKey {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--relay-line);
+  background: var(--relay-pending);
+}
+
+.swatchCrossed,
+.tileKey.tileCrossed {
+  border-color: var(--relay-highlight);
+  background: var(--relay-highlight);
+}
+
+.swatchNext,
+.tileKey.tileNext {
+  border-color: var(--relay-ink);
+  background: var(--relay-ink);
+}
+
+.swatchViewer {
+  border: 2px solid var(--relay-highlight);
+}
+
+.tileKey.tileHit {
+  outline: 2px solid var(--relay-ink);
+  outline-offset: 1px;
+}
+
+.zoneCard {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--relay-ink);
+  font-size: 0.9375rem;
+}
+
+/* C: the mosaic */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--relay-muted);
+}
+
+.field input,
+.field select {
+  min-height: 2.75rem;
+  min-width: 14rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--relay-ink);
+  border-radius: 0;
+  background: var(--relay-ground);
+  color: var(--relay-ink);
+  font: inherit;
+}
+
+.count {
+  margin: 0;
+  color: var(--relay-muted);
+  font-size: 0.8125rem;
+  align-self: center;
+}
+
+.scroller {
+  margin-top: 1rem;
+  overflow-x: auto;
+  padding-bottom: 0.75rem;
+  border: 1px solid var(--relay-line);
+}
+
+.columns {
+  display: flex;
+  gap: 0.375rem;
+  width: max-content;
+  padding: 0.75rem;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: 5rem;
+  padding: 0.25rem;
+  outline: 2px solid transparent;
+  outline-offset: 0;
+}
+
+.columnViewer {
+  outline-color: var(--relay-highlight);
+}
+
+.columnNext {
+  background: color-mix(in oklab, var(--relay-ink) 8%, var(--relay-ground));
+}
+
+.columnSelected {
+  background: color-mix(in oklab, var(--relay-ink) 14%, var(--relay-ground));
+}
+
+.columnHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 2.75rem;
+  padding: 0.125rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--relay-ink);
+  background: transparent;
+  color: var(--relay-ink);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.columnHead small {
+  min-height: 1em;
+  color: var(--relay-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.columnViewer .columnHead small {
+  color: var(--relay-highlight-text);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-content: flex-start;
+}
+
+.tile {
+  position: relative;
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  perspective: 120px;
+  cursor: pointer;
+}
+
+.flipper {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--relay-line);
+  backface-visibility: hidden;
+}
+
+.faceFront {
+  background: var(--relay-pending);
+}
+
+.faceBack {
+  border-color: var(--relay-highlight);
+  background: var(--relay-highlight);
+  transform: rotateY(180deg);
+}
+
+.art {
+  width: 1rem;
+  height: 0.75rem;
+  background: var(--flag) center / cover no-repeat;
+}
+
+.faceFront .art {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+
+.faceBack::after {
+  content: "✓";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  padding: 0 1px;
+  background: var(--relay-highlight);
+  color: var(--relay-on-highlight);
+  font-size: 0.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tileNext .faceFront {
+  border-color: var(--relay-ink);
+  background: var(--relay-ink);
+}
+
+.tileNext .faceFront .art {
+  opacity: 1;
+  filter: none;
+}
+
+.tileHit {
+  outline: 2px solid var(--relay-ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.tileChosen {
+  outline: 2px solid var(--relay-ink);
+  outline-offset: 2px;
+}
+
+.column {
+  position: relative;
+}
+
+.columnFlash {
+  position: absolute;
+  inset: 0;
+  background: var(--relay-highlight);
+  pointer-events: none;
+}
+
+.tileKey.tileCrossed {
+  background: var(--relay-highlight);
+}
+
+.tickLit {
+  position: absolute;
+  inset: 0;
+  background: var(--relay-highlight);
+  transform-origin: bottom;
+}
+
+.mapCompact svg {
+  max-height: 16rem;
+}

@@ -1,3 +1,4 @@
+import { editionYear } from "../lib/edition";
 import { expect, test } from "./test";
 
 // A budget on the JavaScript each page loads up front. The React/Next runtime is about 400 KB; the
@@ -5,7 +6,10 @@ import { expect, test } from "./test";
 // import of either would blow these limits (the numbers have headroom over today's ~520-550 KB).
 const BUDGET_BYTES = 700_000;
 
-for (const path of ["/", "/road-to", "/watch"]) {
+// The home page on the night of the wave also loads the dial.
+const dialNight = new Date(Date.UTC(editionYear(Date.now()) - 1, 11, 31, 22)).toISOString();
+
+for (const path of ["/", "/road-to", "/watch", `/?at=${dialNight}&speed=1`]) {
   test(`${path} loads within its JavaScript budget`, async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "the same bundles load on mobile");
     let scripts = 0;

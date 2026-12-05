@@ -27,9 +27,9 @@ import {
   type RelayBand,
   type RelayPlace,
 } from "@/data/relay";
+import { RelayWave } from "@/components/relay/relay-wave";
 import styles from "./relay-board.module.css";
 import { Countdown, PlaceFinder, type PlaceOption } from "./relay-controls";
-import { RelayMap } from "./relay-map";
 
 const VISIBLE_PLACES = 6;
 const TICK_MS = 30_000;
@@ -515,14 +515,7 @@ export function RelayBoard({
         </section>
 
         {bands.length > 0 && (
-          <RelayMap
-            bands={bands}
-            now={now}
-            year={year}
-            viewerOffset={viewerOffset}
-            nextOffset={nextBand?.offsetMinutes}
-            onShow={(band) => showPlace(band.headline.zoneName)}
-          />
+          <RelayWave bands={bands} year={year} now={now} viewerOffset={viewerOffset} onShow={showPlace} />
         )}
 
         <section className={styles.crossings} aria-labelledby="crossing-order">

@@ -17,3 +17,18 @@ export function editionYear(now: number): number {
 export function editionTag(year: number): string {
   return `#${year}Live`;
 }
+
+/**
+ * The home page shows the dial of crossings on the viewer's local Dec 31 of
+ * the run-up until the wave ends. The server only sends the data inside this
+ * wider window: the earliest instant any viewer's local Dec 31 begins is
+ * midnight in UTC+14, 10:00 UTC on Dec 30. The exact window is the viewer's.
+ */
+export function dialWindowStartUtc(year: number): number {
+  return Date.UTC(year - 1, 11, 30, 10);
+}
+
+/** The viewer's own local midnight starting Dec 31 before edition `year`. Browser-only. */
+export function localDialStart(year: number): number {
+  return new Date(year - 1, 11, 31, 0, 0, 0, 0).getTime();
+}

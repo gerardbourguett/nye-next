@@ -38,11 +38,18 @@ state text distinguishes the next and completed crossings without colored fills.
   hidden places when needed and marks the city with an emerald underline.
 - "Celebrating somewhere else?" sets the viewer's place for the marker and
   is remembered on this device; "Use my device's timezone" clears it.
-- "The map" sits between the overview and the crossing list: time-zone
-  regions in a muted fill, emerald once their midnight passes, ink for the
-  next crossing, an emerald outline for the viewer's midnight. Selecting a
-  region (pointer or keyboard) names its offset, headline city and midnight,
-  with a button to its row. Credit line for the public-domain source map.
+- "The wave" (the interactive map; `components/relay/`) sits between the
+  overview and the crossing list: time-zone regions in a muted fill, emerald
+  once their midnight passes, ink for the next crossing (a gentle pulse), an
+  emerald outline for the viewer's midnight. Selecting a region (pointer or
+  keyboard) names its offset, headline city and midnight, with a button to
+  its row, and lists every IANA zone of the band with its flag. "Explore the
+  night" is a scrubber that previews the map at another moment, labelled as
+  such: it never moves the board's clock, countdowns or list; "Back to now"
+  returns. Motion is decorative, plain CSS (no animation library), and off under
+  reduced motion. Credit line for the public-domain source map.
+- The home page shows the same data as "the dial" below its countdown on the
+  viewer's Dec 31 (see AGENTS.md); it is a companion, not part of this page.
 - Preview mode is a bordered notice with a way back to real time; the footer
   offers a 60× preview starting ten minutes before the first midnight.
 

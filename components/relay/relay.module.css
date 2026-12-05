@@ -1,0 +1,745 @@
+/* Shared by /road-to (The wave), / (The dial) and /testing. Same palette as the relay: theme tokens plus emerald. */
+.scope {
+  --relay-ground: var(--background);
+  --relay-ink: var(--foreground);
+  --relay-muted: var(--muted-foreground);
+  --relay-line: var(--border);
+  --relay-highlight: var(--color-emerald-500, oklch(69.6% 0.17 162.48));
+  /* The bright green is for fills and lines; as text on a light page it is only 2.5:1, so text uses a deeper one. */
+  --relay-highlight-text: var(--color-emerald-700, oklch(50.8% 0.118 165.6));
+  --relay-pending: color-mix(in oklab, var(--relay-muted) 16%, var(--relay-ground));
+  color: var(--relay-ink);
+  font-family: var(--font-sans), sans-serif;
+}
+
+:global(.dark) .scope {
+  --relay-highlight-text: var(--relay-highlight);
+}
+
+.scope :focus-visible {
+  outline: 2px solid var(--relay-ink);
+  outline-offset: 3px;
+}
+
+.button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--relay-ink);
+  background: var(--relay-ground);
+  color: var(--relay-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--relay-ink);
+  color: var(--relay-ground);
+}
+
+.button[aria-pressed="true"] {
+  background: var(--relay-ink);
+  color: var(--relay-ground);
+}
+
+.button:disabled {
+  border-color: var(--relay-line);
+  color: var(--relay-muted);
+  cursor: default;
+}
+
+.scrubber {
+  position: relative;
+  margin-top: 0.75rem;
+  height: 2.75rem;
+}
+
+.ticks {
+  position: absolute;
+  inset: 0 0.5rem;
+  pointer-events: none;
+}
+
+.tick {
+  position: absolute;
+  top: 0.25rem;
+  width: 2px;
+  height: 0.75rem;
+  margin-left: -1px;
+  background: color-mix(in oklab, var(--relay-muted) 60%, var(--relay-ground));
+}
+
+.tickCrossed {
+  background: var(--relay-highlight);
+}
+
+.range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: grab;
+}
+
+.range:active {
+  cursor: grabbing;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--relay-muted);
+}
+
+.range::-moz-range-track {
+  height: 2px;
+  background: var(--relay-muted);
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 1.75rem;
+  margin-top: -0.875rem;
+  border: 2px solid var(--relay-ground);
+  background: var(--relay-ink);
+}
+
+.range::-moz-range-thumb {
+  width: 1rem;
+  height: 1.75rem;
+  border: 2px solid var(--relay-ground);
+  border-radius: 0;
+  background: var(--relay-ink);
+}
+
+.range:disabled {
+  opacity: 0.5;
+}
+
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--relay-muted);
+  font-size: 0.8125rem;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.swatch,
+.tileKey,
+.dotKey {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--relay-line);
+  background: var(--relay-pending);
+}
+
+.swatchCrossed,
+.tileKey.tileCrossed,
+.dotKey.dotCrossed {
+  border-color: var(--relay-highlight);
+  background: var(--relay-highlight);
+}
+
+.swatchNext,
+.tileKey.tileNext,
+.dotKey.dotNext {
+  border-color: var(--relay-ink);
+  background: var(--relay-ink);
+}
+
+.swatchViewer {
+  border: 2px solid var(--relay-highlight);
+}
+
+.tileKey.tileHit {
+  outline: 2px solid var(--relay-ink);
+  outline-offset: 1px;
+}
+
+.dotKey {
+  border-radius: 50%;
+}
+
+.dotKey.dotPending {
+  background: transparent;
+  border: 1.5px solid var(--relay-muted);
+}
+
+/* Zone strip */
+.strip {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--relay-line);
+  min-height: 5rem;
+}
+
+.stripHint {
+  margin: 0;
+  color: var(--relay-muted);
+  font-size: 0.875rem;
+}
+
+.stripHead {
+  margin: 0 0 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.stripNote {
+  color: var(--relay-muted);
+  font-size: 0.8125rem;
+}
+
+.stripList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.stripList li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stripList span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.stripList small {
+  color: var(--relay-muted);
+  font-size: 0.75rem;
+}
+
+.flag {
+  flex: none;
+  width: 1.25rem;
+  height: auto;
+  outline: 1px solid var(--relay-line);
+}
+
+.zoneCard {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--relay-ink);
+  font-size: 0.9375rem;
+}
+
+/* A: the map */
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.mapZone {
+  fill: color-mix(in oklab, var(--relay-muted) 28%, var(--relay-ground));
+  stroke: var(--relay-ground);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  cursor: pointer;
+}
+
+.mapZone:hover {
+  fill: color-mix(in oklab, var(--relay-muted) 45%, var(--relay-ground));
+}
+
+.mapUnlisted {
+  fill: color-mix(in oklab, var(--relay-muted) 14%, var(--relay-ground));
+  cursor: default;
+}
+
+.mapCrossed,
+.mapCrossed:hover {
+  fill: var(--relay-highlight);
+}
+
+.mapNext,
+.mapNext:hover {
+  fill: var(--relay-ink);
+}
+
+.mapViewer {
+  stroke: var(--relay-highlight);
+  stroke-width: 3.5;
+  paint-order: stroke;
+}
+
+.mapSelected,
+.mapZone:focus-visible {
+  stroke: var(--relay-ink);
+  stroke-width: 2.4;
+  outline: none;
+}
+
+/* B: the dial */
+.dialLayout {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialBox {
+  position: relative;
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.dial {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sector {
+  fill: color-mix(in oklab, var(--relay-muted) 8%, var(--relay-ground));
+  stroke: var(--relay-line);
+  stroke-width: 1;
+  cursor: pointer;
+}
+
+.sector:hover {
+  fill: color-mix(in oklab, var(--relay-muted) 18%, var(--relay-ground));
+}
+
+.sectorCrossed {
+  fill: color-mix(in oklab, var(--relay-highlight) 16%, var(--relay-ground));
+}
+
+.sectorNext {
+  stroke: var(--relay-ink);
+  stroke-width: 3;
+}
+
+.sectorViewer {
+  stroke: var(--relay-highlight);
+  stroke-width: 5;
+}
+
+.sectorSelected,
+.sector:focus-visible {
+  stroke: var(--relay-ink);
+  stroke-width: 4;
+  outline: none;
+}
+
+.dialLabel {
+  fill: var(--relay-muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dialLabelNext {
+  fill: var(--relay-ink);
+  font-weight: 700;
+}
+
+.dialLabelViewer {
+  fill: var(--relay-highlight-text);
+  font-weight: 700;
+}
+
+.dot {
+  stroke-width: 1.5;
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.dotCrossed {
+  fill: var(--relay-highlight);
+  stroke: var(--relay-highlight);
+}
+
+.dotPending {
+  fill: var(--relay-ground);
+  stroke: var(--relay-muted);
+}
+
+.dotNext {
+  fill: var(--relay-ink);
+  stroke: var(--relay-ink);
+}
+
+.dotChosen,
+.dot:focus-visible {
+  stroke: var(--relay-ink);
+  stroke-width: 3.5;
+  outline: none;
+}
+
+.hand {
+  stroke: var(--relay-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+
+.dialCenter {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 20%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  line-height: 1.15;
+}
+
+.dialKicker {
+  color: var(--relay-muted);
+  font-size: clamp(0.4rem, 1.6cqw, 0.75rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dialCount {
+  margin-block: 0.125rem;
+  font-size: clamp(0.625rem, 3cqw, 1.5rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.dialCity {
+  font-size: clamp(0.5rem, 2cqw, 1rem);
+  font-weight: 700;
+}
+
+.dialNarrow {
+  display: none;
+  margin: 0.75rem 0 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dialDetail {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .dialLabel {
+    display: none;
+  }
+
+  .dialNarrow {
+    display: block;
+  }
+
+  .dialKicker,
+  .dialCity {
+    display: none;
+  }
+}
+
+
+/* Motion layers (decorative; pointer events pass through to the real layers). */
+.mapFlash,
+.mapPulse {
+  fill: none;
+  stroke: var(--relay-highlight);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.mapFlash {
+  animation: relayFade 0.9s ease-out forwards;
+}
+
+.mapPulse {
+  stroke: var(--relay-ink);
+  stroke-width: 3;
+  animation: relayPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes relayFade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes relayPulse {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes relayRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes relayPop {
+  0% {
+    transform: scale(0.6);
+  }
+
+  50% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes relayRoll {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
+@keyframes relayIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.stripItem {
+  animation: relayRise 0.2s ease-out both;
+  animation-delay: calc(var(--i, 0) * 20ms);
+}
+
+.band {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.handGroup {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dotPop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: relayPop 0.45s ease-out both;
+  animation-delay: var(--d, 0ms);
+}
+
+.dialDisc {
+  fill: var(--relay-ground);
+  stroke: var(--relay-line);
+  stroke-width: 1;
+}
+
+.rolling {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+
+.rollSlot {
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.15;
+}
+
+.rollChar {
+  display: inline-block;
+  animation: relayRoll 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dialHeadline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: relayIn 0.18s ease-out;
+}
+
+.tickLit {
+  position: absolute;
+  inset: 0;
+  background: var(--relay-highlight);
+  transform: scaleY(0);
+  transform-origin: bottom;
+}
+
+.tickOn {
+  transform: scaleY(1);
+}
+
+.tickFresh {
+  transition: transform 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapFlash {
+    display: none;
+  }
+
+  .mapPulse {
+    animation: none;
+    opacity: 1;
+  }
+
+  .stripItem,
+  .dotPop,
+  .rollChar,
+  .dialHeadline {
+    animation: none;
+  }
+
+  .band,
+  .handGroup,
+  .tickFresh {
+    transition: none;
+  }
+}
+
+/* The wave section on /road-to */
+.wave {
+  padding-block: 2.5rem 1rem;
+  border-bottom: 1px solid var(--relay-line);
+}
+
+.waveHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.waveHeading h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.waveHeading p {
+  margin: 0;
+  color: var(--relay-muted);
+  font-size: 0.8125rem;
+}
+
+.explore {
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem 0.25rem;
+  border: 1px solid var(--relay-line);
+}
+
+.exploreRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.exploreText {
+  flex: 1 1 24rem;
+  margin: 0;
+  color: var(--relay-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.exploreText strong {
+  color: var(--relay-ink);
+}
+
+.waveCaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+}
+
+.waveCaption p {
+  margin: 0;
+}
+
+.textButton {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--relay-highlight-text);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.mapCredit {
+  margin: 1rem 0 0;
+  color: var(--relay-muted);
+  font-size: 0.75rem;
+}
+
+.dialLink {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+}
+
+.dialLink a {
+  color: var(--relay-highlight-text);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mapZone,
+  .sector {
+    transition: fill 300ms ease;
+  }
+}
+
+.scrubHint {
+  margin: 0 0 0.5rem;
+  color: var(--relay-muted);
+  font-size: 0.75rem;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
