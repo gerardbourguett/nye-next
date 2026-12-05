@@ -1,12 +1,23 @@
 "use client";
 
 import NumberFlow from "@number-flow/react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 import { SimulationNotice } from "@/components/simulation-notice";
-import { editionYear } from "@/lib/edition";
+import type { RelayBand } from "@/data/relay";
+import { dialWindowStartUtc, editionYear, localDialStart } from "@/lib/edition";
 import { simulationHref, type Simulation } from "@/lib/relay-clock";
 import { useClock } from "@/lib/use-clock";
+
+// The dial is its own chunk: it loads only when the window opens.
+const RelayDial = dynamic(() => import("@/components/relay/relay-dial").then((module) => module.RelayDial), {
+  ssr: false,
+  // Holds the dial's square while its chunk loads, so the page does not jump.
+  loading: () => <div aria-hidden className="aspect-square w-full" />,
+});
 
 type CountdownState = {
   /** The edition being counted down to, re-derived on every tick. */
@@ -41,12 +52,55 @@ function readCountdown(now: number): CountdownState {
   };
 }
 
-export function Countdown({ initialYear, simulation }: { initialYear: number; simulation: Simulation | null }) {
+export function Countdown({
+  initialYear,
+  simulation,
+  bands,
+}: {
+  initialYear: number;
+  simulation: Simulation | null;
+  /** Crossings for `initialYear`, sent only near the wave; null otherwise. */
+  bands: RelayBand[] | null;
+}) {
+  const router = useRouter();
+  const nowRef = useRef<number | null>(null);
   // null until mounted, so the first client render matches the server output.
   const now = useClock(simulation);
   const countdown = now === null ? null : readCountdown(now);
   // A preview carries its simulated instant to the other pages.
   const carry = (path: string) => (simulation ? simulationHref(now ?? simulation.at, simulation.speed, path) : path);
+
+  // A tab opened before the data window gets no bands from the server. Once the window opens, ask again: a small
+  // random delay first (so open tabs do not all hit the server in the same second), then a few retries with
+  // backoff, because the server's clock can trail the device's. It stops when the bands arrive, the window closes
+  // (the edition moves on) or the attempts run out.
+  useEffect(() => {
+    nowRef.current = now;
+  });
+  const year0 = countdown?.year;
+  const waiting = now !== null && year0 !== undefined && bands === null && now >= dialWindowStartUtc(year0);
+  const speed = simulation?.speed;
+  const previewing = simulation !== null;
+  useEffect(() => {
+    if (!waiting) return;
+    // A preview moves its own clock, so it needs no jitter; the real page spreads its first attempt over 20 s.
+    const delays = [previewing ? 0 : Math.random() * 20_000, 15_000, 30_000, 60_000, 60_000];
+    let attempt = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const run = () => {
+      const current = nowRef.current;
+      if (previewing && current !== null) router.replace(simulationHref(current, speed ?? 1, "/"), { scroll: false });
+      else router.refresh();
+      attempt += 1;
+      if (attempt < delays.length) timer = setTimeout(run, delays[attempt]);
+    };
+    timer = setTimeout(run, delays[0]);
+    return () => clearTimeout(timer);
+  }, [waiting, previewing, speed, router]);
+
+  // The viewer's own Dec 31 until the wave ends (the edition changes then).
+  const showDial = now !== null && countdown !== null && bands !== null && bands.length > 0 && initialYear === countdown.year && now >= localDialStart(countdown.year);
+  const rowHref = (offset: number) => `${carry("/road-to")}#crossing-${offset}`;
 
   const units = [
     { label: "Days", value: countdown?.days },
@@ -59,7 +113,7 @@ export function Countdown({ initialYear, simulation }: { initialYear: number; si
   const year = countdown?.year ?? initialYear;
 
   return (
-    <main className="relative flex flex-1 flex-col items-center justify-center gap-12 overflow-hidden px-6 py-20">
+    <main data-dial-bands={bands?.length ?? 0} className="relative flex flex-1 flex-col items-center justify-center gap-12 overflow-hidden px-6 py-20">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10"
@@ -157,6 +211,18 @@ export function Countdown({ initialYear, simulation }: { initialYear: number; si
           />
         </div>
       </div>
+
+      {showDial && (
+        <section aria-labelledby="home-dial-heading" className="w-full max-w-3xl">
+          <h2 id="home-dial-heading" className="mb-1 text-2xl font-semibold tracking-tight">
+            Midnight is crossing the planet
+          </h2>
+          <p className="mb-6 text-sm text-muted-foreground">
+            Each dot is a place; it fills when its midnight passes. Select a band to find it in the relay.
+          </p>
+          <RelayDial bands={bands} year={initialYear} now={now} rowHref={rowHref} />
+        </section>
+      )}
     </main>
   );
 }

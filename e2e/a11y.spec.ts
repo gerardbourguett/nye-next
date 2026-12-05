@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
+import { editionYear } from "../lib/edition";
 import { adminSessionCookie } from "./fixtures";
 import { expect, test } from "./test";
 
@@ -18,13 +19,21 @@ async function violations(page: Page) {
   }));
 }
 
+// The night before the current edition's Jan 1, 22:00 UTC (19:00 in the test timezone): inside the home dial's window.
+const DIAL_NIGHT = new Date(Date.UTC(editionYear(Date.now()) - 1, 11, 31, 22)).toISOString();
+
 const PAGES: [name: string, path: string][] = [
   ["home", "/"],
   ["relay", "/road-to"],
   ["viewing room", "/watch"],
-  ["home preview", `/?at=${new Date(Date.UTC(2026, 11, 31, 22)).toISOString()}&speed=1`],
+  ["home preview", `/?at=${DIAL_NIGHT}&speed=1`],
   ["admin sign-in", "/admin/login"],
 ];
+
+// The relay pages carry roughly a thousand interactive SVG nodes (map regions, dial sectors and dots), and axe
+// walks every one. On a cold start with all workers busy the first light-scheme run took 35-45 s (dark and warm runs
+// take 10-20 s), past the 30 s default. test.slow() triples the timeout for just these tests; the assertions are unchanged.
+const HEAVY = new Set(["relay", "home preview"]);
 
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} scheme`, () => {
@@ -32,7 +41,10 @@ for (const scheme of ["light", "dark"] as const) {
 
     for (const [name, path] of PAGES) {
       test(`${name} has no accessibility violations`, async ({ page }) => {
+        test.slow(HEAVY.has(name), "axe walks about a thousand SVG nodes");
         await page.goto(path);
+        // The dial loads on its own; audit it, not the page without it.
+        if (name === "home preview") await expect(page.getByRole("group", { name: /Time-zone dial/ })).toBeVisible();
         await page.waitForLoadState("networkidle");
         expect(await violations(page)).toEqual([]);
       });
@@ -46,8 +58,29 @@ for (const scheme of ["light", "dark"] as const) {
     });
 
     test("the relay with a place found has no accessibility violations", async ({ page }) => {
+      test.slow();
       await page.goto("/road-to");
       await page.getByLabel(/find a place/i).fill("Sydney");
+      await page.keyboard.press("Enter");
+      await page.waitForLoadState("networkidle");
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test("the relay with a map region selected has no accessibility violations", async ({ page }) => {
+      test.slow();
+      await page.goto("/road-to");
+      const region = page.getByRole("region", { name: "The wave" }).getByRole("button", { name: /^UTC\+14:00,/ });
+      await region.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForLoadState("networkidle");
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test("the home dial with a band selected has no accessibility violations", async ({ page }) => {
+      test.slow();
+      await page.goto(`/?at=${DIAL_NIGHT}&speed=1`);
+      const sector = page.getByRole("group", { name: /Time-zone dial/ }).getByRole("button", { name: /^UTC\+14:00,/ });
+      await sector.focus();
       await page.keyboard.press("Enter");
       await page.waitForLoadState("networkidle");
       expect(await violations(page)).toEqual([]);

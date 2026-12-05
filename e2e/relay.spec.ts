@@ -65,3 +65,52 @@ test("a preview at the end of the wave shows every crossing done", async ({ page
   await expect(page.getByText(`${count} / ${count} crossings`)).toBeVisible();
   await expect(crossings(page).last()).toContainText("Crossed");
 });
+
+test("the wave: a region is selectable by keyboard, lists its zones and jumps to its row", async ({ page }) => {
+  await page.goto("/road-to");
+  const wave = page.getByRole("region", { name: "The wave" });
+  await expect(wave).toBeVisible();
+  const region = wave.getByRole("button", { name: /^UTC\+14:00,/ });
+  await region.focus();
+  await page.keyboard.press("Enter");
+  await expect(region).toHaveAttribute("aria-pressed", "true");
+  // Every IANA zone of the band, with its flag.
+  const zones = wave.getByRole("list", { name: "Zones at UTC+14:00" }).locator("li");
+  expect(await zones.count()).toBeGreaterThan(0);
+  await expect(zones.first().locator("img")).toHaveAttribute("src", /^\/flags\/4x3\/[a-z]{2}\.svg$/);
+  await wave.getByRole("button", { name: "Show in crossing order" }).click();
+  await expect(page.locator("#crossing-840")).toBeFocused();
+  await expect(wave.getByText("Map: Heitordp, Wikimedia Commons")).toBeVisible();
+
+  // One tab stop for the whole map: arrows move between regions.
+  await region.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(wave.getByRole("button", { name: /^UTC\+13:45,/ })).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(region).toBeFocused();
+  expect(await wave.locator("use[role=button][tabindex='0']").count()).toBe(1);
+});
+
+test("the wave's scrubber previews the map without touching the board", async ({ page }) => {
+  // Mid-wave in a preview, so the test does not depend on today's date.
+  await page.goto(`/road-to?at=${new Date(Date.UTC(year - 1, 11, 31, 23, 30)).toISOString()}&speed=1`);
+  const wave = page.getByRole("region", { name: "The wave" });
+  const overview = page.getByText(/\d+ \/ \d+ crossings/);
+  const before = await overview.textContent();
+  const listBefore = await crossings(page).first().textContent();
+  const mapBefore = await wave.getByRole("group", { name: /World time zones/ }).getAttribute("aria-label");
+
+  const scrubber = wave.getByRole("slider", { name: /Explore the night/ });
+  await scrubber.focus();
+  await expect(scrubber).toHaveAttribute("aria-describedby", "relay-scrub-hint");
+  await page.keyboard.press("End"); // after the last midnight: every band crossed
+  await expect(wave.getByText(/Previewing the map at/)).toBeVisible();
+  await expect(wave.getByRole("group", { name: /World time zones/ })).not.toHaveAttribute("aria-label", mapBefore ?? "");
+  // Real time stays: the overview and the crossing list do not move.
+  await expect(overview).toHaveText(before ?? "");
+  await expect(crossings(page).first()).toHaveText(listBefore ?? "");
+
+  await wave.getByRole("button", { name: "Back to now" }).click();
+  await expect(wave.getByText(/Previewing the map at/)).toHaveCount(0);
+  await expect(wave.getByRole("group", { name: /World time zones/ })).toHaveAttribute("aria-label", mapBefore ?? "");
+});
