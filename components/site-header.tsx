@@ -27,7 +27,9 @@ export function SiteHeader({ year, current, query, className }: {
   return (
     <header className={cn(editionClass(year), "w-full border-b", className)}>
       <div className="mx-auto flex w-[min(100%-3rem,100rem)] flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4">
-        <Link href={href("/")} className="font-display text-2xl font-extrabold tracking-tight">
+        {/* No prefetch of the page already on screen: it would be a wasted request (and, on home, one more
+            refresh of the page the dial's retry logic counts). */}
+        <Link href={href("/")} prefetch={current === "home" ? false : undefined} className="font-display text-2xl font-extrabold tracking-tight">
           #{year}<span className="text-(--edition-strong)">Live</span>
         </Link>
         <nav aria-label="Site" className="-mx-2 flex flex-wrap items-center text-sm">
@@ -35,6 +37,7 @@ export function SiteHeader({ year, current, query, className }: {
             <Link
               key={item.page}
               href={href(item.path)}
+              prefetch={item.page === current ? false : undefined}
               aria-current={item.page === current ? "page" : undefined}
               className={cn(
                 "inline-flex min-h-11 items-center px-2 underline-offset-[6px] transition-colors hover:text-foreground hover:underline",
