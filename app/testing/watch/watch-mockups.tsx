@@ -3,7 +3,7 @@
 import {
   ArrowUpRight, Check, ChevronDown, Heart, LayoutGrid, MessageSquare, Play, Plus, Radio, Share2, Square, Volume2, VolumeX, X,
 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { editionClass } from "@/lib/edition";
 import { LOCALE } from "@/lib/locale";
@@ -43,14 +43,22 @@ const VIEWS = [
 ] as const;
 type ViewId = (typeof VIEWS)[number]["id"];
 
-type MockStream = { key: string; label: string; place: string | null; zone: string | null; provider: "Twitch" | "YouTube" | "HLS" | "Web" };
+type MockStream = {
+  key: string;
+  label: string;
+  place: string | null;
+  zone: string | null;
+  /** ISO 3166 code of the place, for its flag (`/flags/4x3/<code>.svg`); the studio has none. */
+  country: string | null;
+  provider: "Twitch" | "YouTube" | "HLS" | "Web";
+};
 
 /** One hour's lineup, in the order the admin would enter it. The selector shows 1 to 4 of them. */
 const STREAMS: MockStream[] = [
-  { key: "tokyo", label: "Shibuya crossing (mock)", place: "Tokyo", zone: "Asia/Tokyo", provider: "Twitch" },
-  { key: "seoul", label: "Bosingak bell (mock)", place: "Seoul", zone: "Asia/Seoul", provider: "YouTube" },
-  { key: "studio", label: "vanderfondi studio (mock)", place: null, zone: null, provider: "Twitch" },
-  { key: "palau", label: "Koror waterfront (mock)", place: "Palau", zone: "Pacific/Palau", provider: "HLS" },
+  { key: "tokyo", label: "Shibuya crossing (mock)", place: "Tokyo", zone: "Asia/Tokyo", country: "jp", provider: "Twitch" },
+  { key: "seoul", label: "Bosingak bell (mock)", place: "Seoul", zone: "Asia/Seoul", country: "kr", provider: "YouTube" },
+  { key: "studio", label: "vanderfondi studio (mock)", place: null, zone: null, country: null, provider: "Twitch" },
+  { key: "palau", label: "Koror waterfront (mock)", place: "Palau", zone: "Pacific/Palau", country: "pw", provider: "HLS" },
 ];
 
 /** Multiview shows at most this many players side by side (a slot has 1–4 streams). */
@@ -298,13 +306,19 @@ function ScreenBar({ screens }: { screens: ScreenState }) {
 function Tile({ stream, screens, now }: { stream: MockStream; screens: ScreenState; now: number | null }) {
   const place = stream.place ?? "Studio";
   const hasSound = stream === screens.audio;
+  const loaded = screens.loaded.has(stream.key);
+  // Side screens (every one but the screen with sound) show the place's flag until their player loads.
+  const flag = !hasSound && !loaded && stream.country ? stream.country : null;
   return (
-    <div className={cn(styles.player, styles.tile, hasSound && styles.tileAudio)}>
+    <div
+      className={cn(styles.player, styles.tile, hasSound && styles.tileAudio, flag && styles.tileFlag)}
+      style={flag ? ({ "--flag": `url(/flags/4x3/${flag}.svg)` } as CSSProperties) : undefined}
+    >
       <div className={styles.tileTop}>
         <span className={styles.tilePlace}>{place}</span>
         <time className={styles.tileTime}>{localTime(stream.zone, now)}</time>
       </div>
-      {screens.loaded.has(stream.key) ? (
+      {loaded ? (
         <p className={styles.tileNote}>{stream.provider} player (mock)</p>
       ) : (
         <button

@@ -1014,6 +1014,14 @@
   outline-color: var(--edition);
 }
 
+/* A side screen's flag fills it, dimmed so the white labels and buttons keep their contrast. */
+.tileFlag {
+  background:
+    linear-gradient(oklch(0.12 0.01 260 / 0.5), oklch(0.12 0.01 260 / 0.7)),
+    var(--flag) center / cover no-repeat,
+    oklch(0.16 0.01 260);
+}
+
 .tileTop {
   position: absolute;
   top: 0.5rem;
