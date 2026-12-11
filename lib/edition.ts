@@ -32,3 +32,24 @@ export function dialWindowStartUtc(year: number): number {
 export function localDialStart(year: number): number {
   return new Date(year - 1, 11, 31, 0, 0, 0, 0).getTime();
 }
+
+/**
+ * Each edition carries its own accent. Pink is bound to 2028; every other edition keeps the site's
+ * incumbent emerald until one is chosen. The hex values are for images (share cards, icons), which
+ * cannot read CSS; pages use the `edition-<accent>` class and its `--edition*` variables (globals.css).
+ */
+export type EditionAccent = "emerald" | "pink";
+
+const ACCENTS: Readonly<Record<number, EditionAccent>> = { 2028: "pink" };
+
+export function editionAccent(year: number): EditionAccent {
+  return ACCENTS[year] ?? "emerald";
+}
+
+/** The class that points `--edition`, `--edition-strong` and `--edition-text` at the edition's accent. */
+export function editionClass(year: number): string {
+  return `edition-${editionAccent(year)}`;
+}
+
+/** The accent for images on a dark ground (Tailwind's 500 shade). */
+export const ACCENT_HEX: Readonly<Record<EditionAccent, string>> = { emerald: "#00bc7d", pink: "#f6339a" };

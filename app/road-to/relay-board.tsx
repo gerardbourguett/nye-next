@@ -4,9 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
-  ArrowUpRight,
   Check,
   LocateFixed,
   Play,
@@ -14,7 +12,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
-import { editionTag, editionYear } from "@/lib/edition";
+import { editionClass, editionYear } from "@/lib/edition";
+import { SiteHeader } from "@/components/site-header";
 import { readClock, simulationHref, simulationQuery, type Simulation } from "@/lib/relay-clock";
 import { providerName } from "@/lib/streams/domain";
 import {
@@ -30,6 +29,7 @@ import {
 import { RelayWave } from "@/components/relay/relay-wave";
 import styles from "./relay-board.module.css";
 import { Countdown, PlaceFinder, type PlaceOption } from "./relay-controls";
+import { LOCALE } from "@/lib/locale";
 
 const VISIBLE_PLACES = 6;
 const TICK_MS = 30_000;
@@ -51,7 +51,7 @@ function distinctCountries(places: RelayPlace[]) {
 
 /** Times only within one local day; dates too when a slot crosses midnight. */
 function formatSlotLocal(iso: string, withDate: boolean) {
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString(LOCALE, {
     ...(withDate && { month: "short", day: "numeric" }),
     hour: "2-digit",
     minute: "2-digit",
@@ -127,7 +127,7 @@ function PlaceNames({ places, found }: { places: RelayPlace[]; found: string | n
 }
 
 function formatArrivalLocal(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString(LOCALE, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -307,7 +307,9 @@ export function RelayBoard({
       : undefined;
 
   return (
-    <main className={styles.board} id="relay-top">
+    <>
+    <SiteHeader year={year} current="relay" query={simulation ? simulationQuery(now ?? simulation.at, simulation.speed) : undefined} />
+    <main className={cn(styles.board, editionClass(year))} id="relay-top">
       <a href="#crossing-order" className={styles.skipLink}>
         Skip to crossing order
       </a>
@@ -339,17 +341,6 @@ export function RelayBoard({
               </p>
             </div>
           )}
-          <nav className={styles.navigation} aria-label="Relay navigation">
-            <Link href={simulation ? simulationHref(now ?? simulation.at, simulation.speed, "/") : "/"} className={styles.brand}>
-              <ArrowLeft size={18} aria-hidden="true" /> {editionTag(year)}
-            </Link>
-            <a
-              href={simulation ? simulationHref(now ?? simulation.at, simulation.speed, "/watch") : "/watch"}
-              className={styles.channelLink}
-            >
-              Enter viewing room <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-          </nav>
           <div className={styles.intro}>
             <h1>
               The Relay<span aria-hidden="true">.</span>
@@ -386,6 +377,39 @@ export function RelayBoard({
           </div>
         </div>
       </header>
+
+      {/* Quick access for a viewer who drops in and out all night: stays on screen while the long list scrolls. */}
+      <nav className={styles.jumpBar} aria-label="Jump to">
+        <ul className={styles.container}>
+          {nextBand && (
+            <li>
+              <a href={`#crossing-${nextBand.offsetMinutes}`}>
+                Next: {nextBand.headline.city}
+              </a>
+            </li>
+          )}
+          {viewerBand && now !== null && (
+            <li>
+              <a href={`#crossing-${viewerBand.offsetMinutes}`}>
+                <LocateFixed size={14} aria-hidden="true" /> My midnight
+              </a>
+            </li>
+          )}
+          {bands.length > 0 && (
+            <li>
+              <a href="#relay-wave-heading">The wave</a>
+            </li>
+          )}
+          <li>
+            <a href="#crossing-order">Crossing order</a>
+          </li>
+          <li>
+            <a href="#relay-top">
+              Top <ArrowUp size={14} aria-hidden="true" />
+            </a>
+          </li>
+        </ul>
+      </nav>
 
       <div className={styles.container}>
         <section className={styles.overview} aria-label="Relay at a glance">
@@ -683,5 +707,6 @@ export function RelayBoard({
         </footer>
       </div>
     </main>
+    </>
   );
 }

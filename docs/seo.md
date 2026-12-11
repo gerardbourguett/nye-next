@@ -22,6 +22,18 @@
   No se declara `Event`: necesitaría una hora de inicio confirmada, y PRODUCT.md prohíbe inventar
   programación.
 - Las direcciones no llevan el año, así que la autoridad se acumula de una edición a otra.
+- **Instalable en el teléfono:** `app/manifest.ts` (`/manifest.webmanifest`, con el nombre de la
+  edición vigente), íconos generados (`app/icon.tsx`, 512 px; `app/apple-icon.tsx`, 180 px; dibujo
+  en `lib/app-icon.tsx`) y `theme-color` claro y oscuro. `og:locale` es `en_US`.
+- **Página 404** (`app/not-found.tsx`): sobre otros años nuevos (chino, persa, etíope, judío,
+  islámico…), descritos por su regla y no con fechas calculadas, porque los datos de calendario
+  de ICU no coinciden con las fechas oficiales china y hebrea en algunos años. Next la marca
+  `noindex`.
+- **Cabeceras** (`next.config.ts`): sin `X-Powered-By`; `X-Content-Type-Options: nosniff`,
+  `frame-ancestors 'self'` (y `X-Frame-Options: SAMEORIGIN`), `Referrer-Policy:
+  strict-origin-when-cross-origin` y un `Permissions-Policy` que apaga cámara, micrófono,
+  ubicación, pagos y USB (los reproductores siguen pudiendo usar pantalla completa y medios
+  protegidos).
 
 ## Dominio del sitio
 
@@ -55,4 +67,5 @@ direcciones apunten a su dominio, pase ese dominio con `--site=https://su-domini
 
 `e2e/seo.spec.ts` verifica `robots.txt`, el mapa, las canónicas, que una vista previa no sea
 canónica, la imagen (HTTP 200, PNG), la tarjeta, el JSON-LD, la frase del HTML inicial y el
-`noindex` de los endpoints de datos; `tests/streams/site.test.ts`, cómo se elige el dominio.
+`noindex` de los endpoints de datos; `e2e/site.spec.ts`, el manifiesto, los íconos, las
+cabeceras y la 404; `tests/streams/site.test.ts`, cómo se elige el dominio.

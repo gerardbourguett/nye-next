@@ -2,7 +2,8 @@ import { StreamShell } from "@/components/streams/shell";
 import type { Metadata } from "next";
 import { editionTag, editionYear } from "@/lib/edition";
 import { previewSocial } from "@/lib/preview-metadata";
-import { parseSimulation, simulationHref } from "@/lib/relay-clock";
+import { requestEdition } from "@/lib/edition-server";
+import { parseSimulation, simulationQuery } from "@/lib/relay-clock";
 import { parseSelection } from "@/lib/streams/domain";
 import { ViewingRoom } from "./viewing-room";
 
@@ -29,7 +30,8 @@ export async function generateMetadata({ searchParams }: PageProps<"/watch">): P
 export default async function WatchPage({ searchParams }: PageProps<"/watch">) {
   const { slot, stream, at, speed } = await searchParams;
   const simulation = parseSimulation(at, speed);
-  return <StreamShell wide relayHref={simulation ? simulationHref(simulation.at, simulation.speed) : undefined} title="The viewing room." description="Choose what to watch as the night moves around the world. One player, with the alternatives close at hand.">
+  const year = simulation ? editionYear(simulation.at) : await requestEdition();
+  return <StreamShell wide year={year} query={simulation ? simulationQuery(simulation.at, simulation.speed) : undefined} title="The viewing room." description="Streams from around the world as midnight moves across it. Pick one; the others stay a click away.">
     {/* Keyed by the clock, so leaving a preview (or changing it) starts from an empty room instead of a snapshot read at another instant. */}
     <ViewingRoom key={simulation ? `${simulation.at}:${simulation.speed}` : "real"} requested={parseSelection(slot, stream)} simulation={simulation} />
   </StreamShell>;
