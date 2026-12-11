@@ -217,7 +217,7 @@ test("a preview reads the schedule as of the simulated instant and shows no prov
   await expect(page.getByRole("status").filter({ hasText: "Preview" })).toContainText("Nothing here is live.");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page).toHaveTitle(/^Viewing room \(preview\) \| #\d{4}Live$/);
-  await expect(page.getByRole("link", { name: "Back to the relay" })).toHaveAttribute("href", /^\/road-to\?at=.*&speed=1$/);
+  await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "The Relay" })).toHaveAttribute("href", /^\/road-to\?at=.*&speed=1$/);
   await expect(rail(page)).toContainText(STREAMS.sydney.label);
   await expect(rail(page).getByText("Live", { exact: true })).toHaveCount(0);
   expect(asked).toBe(0);

@@ -138,6 +138,29 @@
   --sidebar-ring: oklch(0.547 0.021 43.1);
 }
 
+/* The edition accent (lib/edition.ts, editionClass). --edition fills and draws lines; --edition-strong is
+   for large type (3:1 or more on the page); --edition-text for body-size text (4.5:1 or more). Pink is
+   bound to 2028; other editions keep emerald. */
+:root,
+.edition-emerald {
+  --edition: oklch(69.6% 0.17 162.48);
+  --edition-strong: oklch(59.6% 0.145 163.225);
+  --edition-text: oklch(50.8% 0.118 165.612);
+}
+
+.edition-pink {
+  --edition: oklch(65.6% 0.241 354.308);
+  --edition-strong: oklch(59.2% 0.249 0.584);
+  --edition-text: oklch(52.5% 0.223 3.958);
+}
+
+.dark,
+.dark .edition-emerald,
+.dark .edition-pink {
+  --edition-strong: var(--edition);
+  --edition-text: var(--edition);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -1,23 +1,33 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+
+import { SiteHeader } from "@/components/site-header";
+import { editionClass } from "@/lib/edition";
 import styles from "./surface.module.css";
 
-export function StreamShell({ title, description, children, admin = false, wide = false, relayHref = "/road-to" }: {
+/**
+ * The frame of the viewing room and the admin. The room is public: it gets the site's shared header
+ * and nothing about the admin. The admin keeps its own small navigation. `query` is a preview's
+ * `at=&speed=` query, carried by the room's links.
+ */
+export function StreamShell({ title, description, children, admin = false, wide = false, year, query }: {
   title: string; description: string; children: ReactNode; admin?: boolean; wide?: boolean;
-  /** Where "Back to the relay" goes; a preview keeps its clock on the way. */
-  relayHref?: string;
+  /** The edition on show: the header's tag and the accent. Admin pages leave it out. */
+  year?: number;
+  query?: string;
 }) {
-  return (
-    <main className={wide ? `${styles.surface} ${styles.wide}` : styles.surface}>
-      <nav className={styles.nav} aria-label={admin ? "Admin navigation" : "Room navigation"}>
-        <Link href={relayHref}>Back to the relay</Link>
+  const main = (
+    <main className={`${wide ? `${styles.surface} ${styles.wide}` : styles.surface}${year ? ` ${editionClass(year)}` : ""}`}>
+      {admin && <nav className={styles.nav} aria-label="Admin navigation">
+        <Link href="/road-to">Back to the relay</Link>
         <div className={styles.navGroup}>
-          {admin ? <Link href="/watch">Viewing room</Link> : <a href="https://www.twitch.tv/vanderfondi">vanderfondi on Twitch</a>}
-          <Link href={admin ? "/admin" : "/admin/login"}>{admin ? "Schedule manager" : "Admin sign in"}</Link>
+          <Link href="/watch">Viewing room</Link>
+          <Link href="/admin">Schedule manager</Link>
         </div>
-      </nav>
+      </nav>}
       <header className={styles.intro}><h1>{title}</h1><p>{description}</p></header>
       {children}
     </main>
   );
+  return admin || year === undefined ? main : <><SiteHeader year={year} current="watch" query={query} />{main}</>;
 }

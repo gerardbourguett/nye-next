@@ -209,12 +209,12 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
                 ? direct ? `Load the ${providerName(option.provider)} stream, then press play. Loading connects your browser to ${streamHost(option)}, which this site does not run.`
                   : `Load ${providerName(option.provider)}'s player, then press play. Loading connects your browser to ${providerName(option.provider)}.`
                 : option.provider === "link" ? `This source cannot be shown inside the room. Open ${streamHost(option)} in a new tab.`
-                : option.provider === "twitch" ? "Twitch needs HTTPS and at least 400 pixels of player width. Open it directly, or use a wider HTTPS window."
-                  : "Open the video directly, or use a wider window to load the player."
+                : option.provider === "twitch" ? "Twitch's player does not fit this window. Open the stream on Twitch, or make the window wider."
+                  : "The player does not fit this window. Open the video directly, or make the window wider."
                 : !snapshot ? error ? "Please try again shortly. You can still visit vanderfondi on Twitch." : "Checking published slots."
                   : stale ? "Playback is paused here until the schedule can be checked again."
                     : upcoming.length ? `Next: ${upcoming[0].title} · ${localTime(upcoming[0].starts_at)}`
-                      : "There are no upcoming published slots in the next 14 days. Return to the relay or check back later."}</p>
+                      : "Nothing else is scheduled in the next 14 days. Follow the relay meanwhile, or check back later."}</p>
               {slot && option && canEmbed && <button className={cn(styles.button, styles.primary)} onClick={() => setPlayback({
                 selection: { slotId: slot.id, key: optionKey(option) }, loadedPlayer: playerKey,
               })}>Load {providerName(option.provider)} player</button>}
@@ -227,7 +227,7 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
               {option.provider === "link" ? `Open ${streamHost(option)}` : `Open on ${providerName(option.provider)}`}</a>}
           {loadedPlayer === playerKey && <button className={styles.button} onClick={() => setPlayback((current) => ({ ...current, loadedPlayer: null }))}>Close player</button>}
         </div>}
-        <p className={cn(styles.muted, styles.fineprint)}>Live, offline and viewer counts come from the provider when it can confirm them; otherwise a stream is only scheduled. For HLS and DASH streams, Live means the stream&rsquo;s own playlist is running. If playback fails, use the direct link or copy the address into a player such as VLC.</p>
+        <p className={cn(styles.muted, styles.fineprint)}>&ldquo;Live&rdquo; and viewer counts appear only when the stream&rsquo;s own platform confirms them; until then a stream reads &ldquo;Scheduled&rdquo;. If a stream will not play here, open it directly.</p>
       </section>
       <ChatPanel option={option} info={info} browser={browser} dark={resolvedTheme === "dark"} />
     </div>

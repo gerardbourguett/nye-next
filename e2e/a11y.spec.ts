@@ -28,12 +28,15 @@ const PAGES: [name: string, path: string][] = [
   ["viewing room", "/watch"],
   ["home preview", `/?at=${DIAL_NIGHT}&speed=1`],
   ["admin sign-in", "/admin/login"],
+  // The 2028 edition's pink accent, on the countdown and the relay.
+  ["2028 home preview", "/?at=2027-06-01T15:00:00Z&speed=1"],
+  ["2028 relay preview", "/road-to?at=2027-12-31T20:00:00Z&speed=1"],
 ];
 
 // The relay pages carry roughly a thousand interactive SVG nodes (map regions, dial sectors and dots), and axe
 // walks every one. On a cold start with all workers busy the first light-scheme run took 35-45 s (dark and warm runs
 // take 10-20 s), past the 30 s default. test.slow() triples the timeout for just these tests; the assertions are unchanged.
-const HEAVY = new Set(["relay", "home preview"]);
+const HEAVY = new Set(["relay", "home preview", "2028 relay preview"]);
 
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} scheme`, () => {

@@ -32,16 +32,18 @@ Most countdowns count to one midnight: the viewer's own. This one follows midnig
 - Rolling midnight wave across timezones: which regions have already entered the new year, which are next.
 - Curated celebrations anchored to that wave (named city events at their local midnight).
 - Per-hour stream slots: each hour of the broadcast holds **one to four** stream options. The page must be a template that accepts this full range, not a layout tuned to a single count.
-- **Year rollover (implemented without per-edition accent colors):** when the target midnight passes, the surface does not end. It re-identifies as `#2028Live` and begins counting toward the following January 1. Each edition carries its own accent color; orange is bound to 2028.
+- **Year rollover with per-edition accents:** when the target midnight passes, the surface does not end. It re-identifies as `#2028Live` and begins counting toward (and tracking the progress of) the following January 1. Each edition carries its own accent color (`editionAccent` in `lib/edition.ts`): pink is bound to 2028; 2027 keeps the incumbent emerald.
 - Confirmed viewing room: Twitch and YouTube embeds, one selected player at a time, no autoplay, and direct provider links as fallback.
 - Confirmed programming management: a private admin panel, Supabase authentication with explicit admin membership, and PostgreSQL persistence for slots with one to four options. Slots default to one hour but may run 5 minutes to 92 days so rehearsals can stay on air. Visitors do not need accounts.
-- Explicitly undecided: whether the pre-broadcast promotional role is in scope; the accent color for the 2027 edition. The viewing room and admin panel preserve the incumbent semantic theme palette and emerald accents, without a global redesign.
+- Around the world: inspired by the round-the-world New Year broadcasts of 1999/2000, the home page shows the streams the schedule has on now from other places (each stream's optional IANA `zone` names the place) and what is up next, linking into the viewing room. Programming is entered in the admin and reaches open pages within a minute.
+- Language: English is the official language. Dates, times and numbers are written in US English (`lib/locale.ts`), in the viewer's own timezone.
+- Explicitly undecided: whether the pre-broadcast promotional role is in scope; accent colors for editions after 2028.
 
 ## Brand Commitments
 
 - Name pattern `#<year>Live`, currently `#2027Live`, rolling forward each edition.
 - Twitch channel `vanderfondi` — the real and only channel behind the broadcast.
-- A per-year accent color, with orange bound to the 2028 edition. User-volunteered and binding; no other visual direction is committed.
+- A per-year accent color, with pink bound to the 2028 edition (replacing the earlier orange). User-volunteered and binding; no other visual direction is committed.
 
 ## Evidence on Hand
 

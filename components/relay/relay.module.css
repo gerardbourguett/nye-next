@@ -4,9 +4,9 @@
   --relay-ink: var(--foreground);
   --relay-muted: var(--muted-foreground);
   --relay-line: var(--border);
-  --relay-highlight: var(--color-emerald-500, oklch(69.6% 0.17 162.48));
+  --relay-highlight: var(--edition, oklch(69.6% 0.17 162.48));
   /* The bright green is for fills and lines; as text on a light page it is only 2.5:1, so text uses a deeper one. */
-  --relay-highlight-text: var(--color-emerald-700, oklch(50.8% 0.118 165.6));
+  --relay-highlight-text: var(--edition-text, oklch(50.8% 0.118 165.6));
   --relay-pending: color-mix(in oklab, var(--relay-muted) 16%, var(--relay-ground));
   color: var(--relay-ink);
   font-family: var(--font-sans), sans-serif;

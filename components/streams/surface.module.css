@@ -6,7 +6,7 @@
   padding-bottom: 4rem;
   color: var(--foreground);
   background: var(--background);
-  --stream-highlight: var(--color-emerald-500, oklch(69.6% 0.17 162.48));
+  --stream-highlight: var(--edition, oklch(69.6% 0.17 162.48));
   /* Only for a provider-confirmed live stream, never for "scheduled". */
   --stream-live: oklch(0.6 0.22 25);
 }

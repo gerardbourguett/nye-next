@@ -6,10 +6,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+import { SiteHeader } from "@/components/site-header";
 import { SimulationNotice } from "@/components/simulation-notice";
+import { AroundTheWorld } from "@/components/streams/around-the-world";
 import type { RelayBand } from "@/data/relay";
-import { dialWindowStartUtc, editionYear, localDialStart } from "@/lib/edition";
-import { simulationHref, type Simulation } from "@/lib/relay-clock";
+import { dialWindowStartUtc, editionClass, editionYear, localDialStart } from "@/lib/edition";
+import { simulationHref, simulationQuery, type Simulation } from "@/lib/relay-clock";
+import { cn } from "@/lib/utils";
 import { useClock } from "@/lib/use-clock";
 
 // The dial is its own chunk: it loads only when the window opens.
@@ -111,9 +114,12 @@ export function Countdown({
 
   const percent = (countdown?.progress ?? 0) * 100;
   const year = countdown?.year ?? initialYear;
+  const ctaClass = "inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors";
 
   return (
-    <main data-dial-bands={bands?.length ?? 0} className="relative flex flex-1 flex-col items-center justify-center gap-12 overflow-hidden px-6 py-20">
+    <>
+    <SiteHeader year={year} current="home" query={simulation ? simulationQuery(now ?? simulation.at, simulation.speed) : undefined} />
+    <main data-dial-bands={bands?.length ?? 0} className={cn(editionClass(year), "relative flex flex-1 flex-col items-center gap-12 overflow-hidden px-6 pt-16 pb-20")}>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10"
@@ -133,7 +139,7 @@ export function Countdown({
       <header className="flex flex-col items-center gap-6 text-center">
         <h1 className="text-6xl font-semibold tracking-tighter text-balance sm:text-8xl">
           #{year}
-          <span className="text-emerald-500 animate-pulse">Live</span>
+          <span className="text-(--edition-strong)">Live</span>
         </h1>
         <p className="max-w-xl text-balance text-sm text-muted-foreground">
           Follow the countdown to January 1, {year}, and watch midnight cross every timezone.
@@ -143,23 +149,14 @@ export function Countdown({
             It&rsquo;s {year} here. Midnight is still crossing the planet.
           </p>
         )}
-        <nav
-          aria-label="Broadcast"
-          className="flex flex-wrap justify-center gap-x-8 gap-y-3"
-        >
-          <Link
-            href={carry("/road-to")}
-            className="text-xs tracking-[0.2em] text-muted-foreground uppercase underline decoration-dotted underline-offset-4 transition-colors hover:text-foreground"
-          >
-            See the relay →
-          </Link>
-          <Link
-            href={carry("/watch")}
-            className="text-xs tracking-[0.2em] text-muted-foreground uppercase underline decoration-dotted underline-offset-4 transition-colors hover:text-foreground"
-          >
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href={carry("/watch")} className={cn(ctaClass, "border-foreground bg-foreground text-background hover:bg-foreground/85")}>
             Enter the viewing room →
           </Link>
-        </nav>
+          <Link href={carry("/road-to")} className={cn(ctaClass, "hover:bg-muted")}>
+            See the relay →
+          </Link>
+        </div>
       </header>
 
       <div
@@ -173,10 +170,12 @@ export function Countdown({
             className="flex flex-col items-center gap-3 bg-background px-4 py-8 sm:py-10"
           >
             <span className="text-5xl font-medium tracking-tighter tabular-nums sm:text-6xl">
-              <NumberFlow
-                value={unit.value ?? 0}
-                format={{ minimumIntegerDigits: 2 }}
-              />
+              {/* Dashes until the clock is read, rather than a zero that is not true. */}
+              {unit.value === undefined ? (
+                <span aria-hidden="true" className="text-muted-foreground">––</span>
+              ) : (
+                <NumberFlow value={unit.value} format={{ minimumIntegerDigits: 2 }} />
+              )}
             </span>
             <span className="text-[0.7rem] tracking-[0.2em] text-muted-foreground uppercase">
               {unit.label}
@@ -188,16 +187,19 @@ export function Countdown({
       <div className="w-full max-w-3xl">
         <div className="mb-3 flex items-baseline justify-between text-xs tracking-[0.2em] text-muted-foreground uppercase">
           <span>{year - 1}</span>
-          <NumberFlow
-            className="tabular-nums font-black"
-            value={percent}
-            locales="en-US"
-            format={{
-              minimumFractionDigits: 10,
-              maximumFractionDigits: 10,
-            }}
-            suffix="%"
-          />
+          {/* Six decimals: the last one moves every second (a year is ~31.5 million seconds), so the
+              digits still roll each tick but stay readable instead of churning past the eye. */}
+          {countdown ? (
+            <NumberFlow
+              className="tabular-nums font-black"
+              value={percent}
+              locales="en-US"
+              format={{ minimumFractionDigits: 6, maximumFractionDigits: 6 }}
+              suffix="%"
+            />
+          ) : (
+            <span aria-hidden="true" className="font-black">––%</span>
+          )}
           <span>{year}</span>
         </div>
         <div
@@ -209,7 +211,7 @@ export function Countdown({
           className="h-1 w-full overflow-hidden rounded-full bg-border"
         >
           <div
-            className="h-full rounded-full bg-foreground transition-[width] duration-1000 ease-linear"
+            className="h-full rounded-full bg-(--edition-strong) transition-[width] duration-1000 ease-linear"
             style={{ width: `${percent}%` }}
           />
         </div>
@@ -226,6 +228,9 @@ export function Countdown({
           <RelayDial bands={bands} year={initialYear} now={now} rowHref={rowHref} />
         </section>
       )}
+
+      <AroundTheWorld now={now} simulation={simulation} />
     </main>
+    </>
   );
 }

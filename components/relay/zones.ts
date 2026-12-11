@@ -1,4 +1,5 @@
 import type { RelayBand } from "@/data/relay";
+import { LOCALE } from "@/lib/locale";
 
 export function flagSrc(countryCode: string): string {
   return `/flags/4x3/${countryCode.toLowerCase()}.svg`;
@@ -19,7 +20,7 @@ export function formatUtc(ms: number): string {
 
 /** The viewer's own clock label, only valid after mount. */
 export function formatLocal(ms: number): string {
-  return new Date(ms).toLocaleString(undefined, {
+  return new Date(ms).toLocaleString(LOCALE, {
     month: "short",
     day: "numeric",
     hour: "2-digit",

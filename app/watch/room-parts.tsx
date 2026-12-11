@@ -11,12 +11,13 @@ import type { LiveInfo } from "@/lib/streams/live-parse";
 import { cityFromZoneName } from "@/lib/zones";
 import styles from "@/components/streams/surface.module.css";
 import { watchHref } from "@/lib/streams/relay-link";
+import { LOCALE } from "@/lib/locale";
 
 export type LiveMap = Record<string, LiveInfo>;
 const TWITCH_CHAT_MIN_WIDTH = 350;
 export type Browser = { hostname: string; secure: boolean };
 
-export const localTime = (iso: string) => new Date(iso).toLocaleString(undefined, {
+export const localTime = (iso: string) => new Date(iso).toLocaleString(LOCALE, {
   month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short",
 });
 export const source = (option: StreamOption) =>
@@ -60,7 +61,7 @@ const cardLink = (slot: Slot, stream: StreamOption, preview?: string) => stream.
   ? { href: watchHref({ slotId: slot.id, key: optionKey(stream) }, preview) }
   : { href: providerUrl(stream), target: "_blank", rel: "noopener noreferrer" };
 
-const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+const compact = new Intl.NumberFormat(LOCALE, { notation: "compact", maximumFractionDigits: 1 });
 
 function uptime(startedAt: string, now: number) {
   const seconds = Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000));
@@ -198,8 +199,8 @@ export function ChatPanel({ option, info, browser, dark }: {
         ? <iframe key={url} src={url} title={`${active.label} chat`} referrerPolicy="strict-origin-when-cross-origin" />
         : <div className={styles.playerMessage}>
           <p>{url ? `Load ${active.label}'s chat. Loading connects your browser to ${active.channel ? "Twitch" : "YouTube"}.`
-            : browser && !browser.secure ? "Embedded Twitch chat needs HTTPS. Open it in a new window instead."
-              : "This space is narrower than Twitch chat needs. Open it in a new window instead."}</p>
+            : browser && !browser.secure ? "The chat cannot be shown on this page. Open it in a new window instead."
+              : "The chat does not fit this space. Open it in a new window instead."}</p>
           <div className={styles.actions} style={{ justifyContent: "center" }}>
             {url && <button type="button" className={cn(styles.button, styles.primary)}
               onClick={() => setLoaded(consent)}>Load chat</button>}
@@ -215,7 +216,7 @@ export function ChatPanel({ option, info, browser, dark }: {
 export function ComingUp({ upcoming, live, loaded, preview }: { upcoming: Slot[]; live: LiveMap; loaded: boolean; preview?: string }) {
   return <section className={styles.section} aria-labelledby="upcoming-slots">
     <div className={styles.sectionHeading}><h2 id="upcoming-slots">Coming up</h2>
-      <p className={styles.muted}>Your local time · Next 14 days · Refreshes every 30 seconds</p></div>
+      <p className={styles.muted}>Times in your timezone · next 14 days</p></div>
     {upcoming.length ? <ol className={styles.cards}>{upcoming.slice(0, 12).map((item) => <li key={item.id} className={styles.card}>
       <p className={cn(styles.time, styles.muted)}>
         <time dateTime={item.starts_at}>{localTime(item.starts_at)}</time>
