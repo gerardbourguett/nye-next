@@ -899,6 +899,215 @@
 
 /* ── Smaller screens: the player leads, then streams, then chat ── */
 
+/* ── Screens: single player or multiview (up to four) ── */
+
+.screens {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.screenBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 0.1875rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--muted);
+}
+
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.segmented button:hover:not(:disabled) {
+  color: var(--foreground);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.12);
+}
+
+.segmented button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.screenStatus {
+  flex: 1 1 14rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.screenStatus strong {
+  color: var(--foreground);
+}
+
+.loadAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.loadAll:hover {
+  background: var(--muted);
+}
+
+/* Each tile keeps 16:9. Three screens: the one with sound is large, the other two stack beside it
+   (2fr + 1fr columns make the large tile exactly two small ones tall). */
+.multi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  background: oklch(0.1 0.01 260);
+}
+
+.multi[data-count="3"] {
+  grid-template-columns: 2fr 1fr;
+}
+
+.multi[data-count="3"] .tileAudio {
+  order: -1;
+  grid-row: span 2;
+  aspect-ratio: auto;
+}
+
+.tile {
+  min-width: 0;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition: outline-color 150ms ease-out;
+}
+
+.tileAudio {
+  outline-color: var(--edition);
+}
+
+.tileTop {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.625rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  background: oklch(0 0 0 / 0.55);
+  font-size: 0.8125rem;
+}
+
+.tilePlace {
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tileTime {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.tileLoad {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: oklch(0.97 0 0);
+  color: oklch(0.16 0.01 260);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tileNote {
+  margin: 0;
+  padding-inline: 1rem;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.tileControls {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.tileButton {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: oklch(0 0 0 / 0.6);
+  color: oklch(0.97 0 0);
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.tileButton:hover {
+  background: oklch(0 0 0 / 0.8);
+}
+
+.tileButton[aria-pressed="true"] {
+  background: var(--edition);
+  color: oklch(0.16 0.01 260);
+}
+
+.railState {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+}
+
+.railItem[aria-pressed="true"] .railState {
+  border-color: transparent;
+  background: var(--foreground);
+  color: var(--background);
+}
+
 @media (max-width: 75rem) {
   /* Under the player, "Coming up" already lists the next hours. */
   .wideOnly {
@@ -931,6 +1140,39 @@
 }
 
 @media (max-width: 48rem) {
+  /* Phones: two screens stack; three put the one with sound on top; four stay 2 × 2. */
+  .multi[data-count="2"] {
+    grid-template-columns: 1fr;
+  }
+
+  .multi[data-count="3"] {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .multi[data-count="3"] .tileAudio {
+    grid-row: auto;
+    grid-column: span 2;
+    aspect-ratio: 16 / 9;
+  }
+
+  /* Small tiles: the time and the provider name give way, so load, sound and remove never overlap. */
+  .multi[data-count="4"] .tileTime,
+  .multi[data-count="3"] .tile:not(.tileAudio) .tileTime,
+  .multi[data-count="4"] .tileLoadText,
+  .multi[data-count="3"] .tile:not(.tileAudio) .tileLoadText {
+    display: none;
+  }
+
+  .multi[data-count="4"] .tileLoad,
+  .multi[data-count="3"] .tile:not(.tileAudio) .tileLoad {
+    position: absolute;
+    bottom: 0.5rem;
+    left: 0.5rem;
+    width: 2.25rem;
+    padding: 0;
+    justify-content: center;
+  }
+
   .container,
   .stageWrap {
     width: min(100% - 2rem, 100rem);
@@ -991,7 +1233,10 @@
   .stageRailItem,
   .playButton,
   .buttonPrimary,
-  .buttonAccent {
+  .buttonAccent,
+  .segmented button,
+  .tile,
+  .tileButton {
     transition: none;
   }
 }
