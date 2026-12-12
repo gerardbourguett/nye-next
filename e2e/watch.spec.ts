@@ -34,6 +34,33 @@ test("loads a YouTube player and chat only on click", async ({ page }) => {
   await expect(page.locator("iframe")).toHaveCount(0);
 });
 
+test("multiview shows the hour's playable streams, loads them on click and moves the sound", async ({ page }) => {
+  await page.route("https://streams.example.test/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/vnd.apple.mpegurl", headers: CORS, body: PLAYLIST }));
+  await page.goto("/watch");
+  await page.getByRole("group", { name: "Screens" }).getByRole("button", { name: "Multiview" }).click();
+  // The broadcaster page only opens elsewhere, so three of the four streams get a screen.
+  const screens = page.getByRole("region", { name: / screen$/ });
+  await expect(screens).toHaveCount(3);
+  await expect(page.locator("iframe, video")).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Sound from" })).toContainText(STREAMS.studio.label);
+  await page.getByRole("button", { name: "Load all players" }).click();
+  const harbour = page.getByRole("region", { name: "Sydney screen" }).locator("iframe");
+  await expect(harbour).toHaveAttribute("src", /mute=1/);
+  await expect(harbour).toHaveAttribute("src", /autoplay=1/);
+  await expect(page.locator("video")).toHaveJSProperty("muted", true);
+  await page.getByRole("button", { name: "Sound here: Sydney" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Sound from" })).toContainText("Sydney");
+  await expect(page.getByRole("region", { name: "Sydney screen" }).locator("iframe")).not.toHaveAttribute("src", /mute=1/);
+  await expect(page.getByRole("heading", { level: 2, name: STREAMS.harbour.label })).toBeVisible();
+  await page.getByRole("button", { name: "Remove Sydney" }).click();
+  await expect(screens).toHaveCount(2);
+  await expect(page.getByRole("status").filter({ hasText: "Sound from" })).toContainText(STREAMS.studio.label);
+  await page.getByRole("group", { name: "Screens" }).getByRole("button", { name: "Single" }).click();
+  await expect(screens).toHaveCount(0);
+  await expect(channel(page, STREAMS.studio.label)).toHaveAttribute("aria-pressed", "true");
+});
+
 test("over plain HTTP, Twitch chat is offered as a pop-out", async ({ page }) => {
   await page.goto("/watch");
   const chat = page.getByRole("complementary", { name: "Chat" });

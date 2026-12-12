@@ -23,6 +23,10 @@ without leaving the running order. It is not a new visual identity.
   viewers, uptime, "Open on …" and "Follow vanderfondi"; About/Schedule tabs;
   a chat column; and schedule cards. Under 80rem the rail becomes a row of
   icons above the player; under 64rem the chat goes below.
+- Multiview: a Single/Multiview switch above the player shows up to four of the
+  hour's streams. Each screen has a bar above it (place, "Sound here"/"Sound on",
+  "Remove"), never controls over the player, whose corners belong to the
+  provider. The screen with sound has the highlight border.
 - `--stream-live` red is used only for provider-confirmed live status; without
   provider credentials streams say "Scheduled". Avatars, live previews and
   thumbnails load from provider image CDNs; players and chats load on click.

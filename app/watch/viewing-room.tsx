@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { activeSlot, ageSeconds, capLiveKeys, decodeSlots, embedUrl, HOUR_MS, MAIN_CHANNEL, optionKey, providerName, providerUrl, reconcilePlayback,
-  selectedOption, streamHost, type PlaybackState, type Slot, type StreamOption } from "@/lib/streams/domain";
+import { activeSlot, ageSeconds, capLiveKeys, decodeSlots, embedUrl, HOUR_MS, MAIN_CHANNEL, MAX_SCREENS, optionKey, providerName, providerUrl,
+  reconcileMultiview, reconcilePlayback, screenOptions, selectedOption, streamHost, type MultiviewState, type PlaybackState, type Slot,
+  type StreamOption } from "@/lib/streams/domain";
 import { SimulationNotice } from "@/components/simulation-notice";
 import { readClock, simulationQuery, type Simulation } from "@/lib/relay-clock";
 import { cn } from "@/lib/utils";
 import styles from "@/components/streams/surface.module.css";
-import { ChatPanel, ComingUp, CopyAddress, decodeCountries, localTime, RoomTabs, source, StageRail, StreamInfo, type Browser, type CountryMap,
+import { ScreenBar, Screens } from "./multiview";
+import { ChatPanel, ComingUp, CopyAddress, decodeCountries, localTime, placeOf, RoomTabs, source, StageRail, StreamInfo, type Browser, type CountryMap,
   type LiveMap } from "./room-parts";
 import { StreamVideo } from "./stream-video";
 
@@ -30,6 +32,7 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
   const [browser, setBrowser] = useState<Browser | null>(null);
   const [live, setLive] = useState<LiveMap>({});
   const [playback, setPlayback] = useState<PlaybackState>({ selection: null, loadedPlayer: null });
+  const [multiview, setMultiview] = useState<MultiviewState | null>(null);
   const [requested, setRequested] = useState<Selection | null>(initialRequest);
   const [linkGone, setLinkGone] = useState(false);
   // Read by the poll so a pending deep link fetches its own slot by id.
@@ -100,7 +103,12 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
   const now = snapshot && clock !== null ? snapshot.serverNow + (clock - (simAt !== null ? snapshot.sentAt : snapshot.receivedAt)) * speed : null;
   const stale = snapshot !== null && clock !== null && clock - snapshot.receivedAt > 90_000;
   const slot = snapshot && now !== null && !stale ? activeSlot(snapshot.slots, now) : undefined;
-  const option = selectedOption(slot, playback.selection);
+  const multi = reconcileMultiview(multiview, slot);
+  // Reconciled during render like playback below; identity is kept when nothing changed.
+  if (multi !== multiview) setMultiview(multi);
+  const playable = screenOptions(slot);
+  // In multiview the screen with sound is the room's stream: its details, links and chat.
+  const option = multi && slot ? slot.options.find((item) => optionKey(item) === multi.audio) : selectedOption(slot, playback.selection);
   const playerKey = slot && option ? `${slot.id}:${optionKey(option)}` : null;
   // "Next 14 days" only: a deep-linked slot further out is kept for its own
   // notice, not listed as coming up.
@@ -176,7 +184,39 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
     ? "Waiting for a fresh schedule" : upcoming.length ? "The next slot is on its way" : ended
       ? "The published schedule has ended" : "No programming published yet";
 
-  const select = (item: StreamOption) => slot && setPlayback({ selection: { slotId: slot.id, key: optionKey(item) }, loadedPlayer: null });
+  const select = (item: StreamOption) => {
+    if (!slot) return;
+    const key = optionKey(item);
+    // In multiview the rail adds a stream to the screens, or gives the sound to one already on screen;
+    // a page that only opens elsewhere leaves multiview for it.
+    if (multi && item.provider !== "link") {
+      setMultiview(multi.keys.includes(key) ? { ...multi, audio: key }
+        : { ...multi, keys: [...multi.keys, key].slice(0, MAX_SCREENS) });
+      return;
+    }
+    setMultiview(null);
+    setPlayback({ selection: { slotId: slot.id, key }, loadedPlayer: null });
+  };
+  const setMulti = (on: boolean) => {
+    if (!slot || on === Boolean(multi)) return;
+    if (on) {
+      const keys = playable.slice(0, MAX_SCREENS).map(optionKey);
+      const current = option ? optionKey(option) : null;
+      const audio = current && keys.includes(current) ? current : keys[0];
+      // A player the viewer already loaded stays loaded, now as the screen with sound.
+      setMultiview({ slotId: slot.id, keys, audio, loaded: loadedPlayer === playerKey && current === audio ? [audio] : [] });
+    } else if (multi) {
+      // Leaving keeps the stream with sound, loaded if its screen was.
+      setMultiview(null);
+      setPlayback({ selection: { slotId: slot.id, key: multi.audio },
+        loadedPlayer: multi.loaded.includes(multi.audio) ? `${slot.id}:${multi.audio}` : null });
+    }
+  };
+  const updateMulti = (change: (state: MultiviewState) => MultiviewState) => multi && setMultiview(change(multi));
+  const removeScreen = (key: string) => updateMulti((state) => {
+    const keys = state.keys.filter((item) => item !== key);
+    return { ...state, keys, audio: state.audio === key ? keys[0] : state.audio, loaded: state.loaded.filter((item) => item !== key) };
+  });
 
   return <>
     {simulation && <SimulationNotice simulation={simulation} now={now} exitHref="/watch" className={styles.notice} />}
@@ -191,10 +231,18 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
       Retrying every 30 seconds. <button className={styles.button} disabled={pending} onClick={() => void refresh()}>{pending ? "Refreshing…" : "Try again"}</button>
     </div>}
     <div className={styles.room}>
-      <StageRail slot={slot} selectedKey={option ? optionKey(option) : null} live={statuses} onSelect={select}
+      <StageRail slot={slot} selectedKeys={multi ? multi.keys : option ? [optionKey(option)] : []} live={statuses} onSelect={select}
         countries={snapshot?.countries ?? {}} />
       <section className={styles.stage} aria-label="Player">
-        <div className={styles.player} ref={playerColumn}>
+        {slot && <ScreenBar multi={Boolean(multi)} playable={playable.length} place={option ? placeOf(option) : null}
+          waiting={multi ? multi.keys.filter((key) => !multi.loaded.includes(key)).length : 0} onMulti={setMulti}
+          onLoadAll={() => updateMulti((state) => ({ ...state, loaded: state.keys }))} />}
+        {/* Measures the column for both views, so it never unmounts. */}
+        <div ref={playerColumn} className={styles.playerColumn}>
+        {multi ? <Screens state={multi} options={playable} live={statuses} browser={browser} width={width}
+          onLoad={(key) => updateMulti((state) => ({ ...state, loaded: [...state.loaded, key] }))}
+          onSound={(key) => updateMulti((state) => ({ ...state, audio: key }))} onRemove={removeScreen} /> :
+        <div className={styles.player}>
           {option && canEmbed && loadedPlayer === playerKey && browser ?
             direct ? <StreamVideo key={playerKey} kind={direct} url={option.id} label={option.label} /> :
               <iframe key={playerKey} src={embedUrl(option, browser.hostname)} title={`${option.label} on ${providerName(option.provider)}`}
@@ -218,6 +266,7 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
                 selection: { slotId: slot.id, key: optionKey(option) }, loadedPlayer: playerKey,
               })}>Load {providerName(option.provider)} player</button>}
             </div>}
+        </div>}
         </div>
         {slot && option && <StreamInfo option={option} info={info} slot={slot} now={now}
           country={option.zone ? snapshot?.countries[option.zone] : undefined} />}
@@ -225,7 +274,7 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
           {option && (direct ? <CopyAddress address={option.id} />
             : <a className={cn(styles.button, option.provider === "link" && styles.primary)} href={providerUrl(option)} target="_blank" rel="noopener noreferrer">
               {option.provider === "link" ? `Open ${streamHost(option)}` : `Open on ${providerName(option.provider)}`}</a>)}
-          {option && loadedPlayer === playerKey && <button className={styles.button} onClick={() => setPlayback((current) => ({ ...current, loadedPlayer: null }))}>Close player</button>}
+          {option && !multi && loadedPlayer === playerKey && <button className={styles.button} onClick={() => setPlayback((current) => ({ ...current, loadedPlayer: null }))}>Close player</button>}
           <a className={cn(styles.button, styles.follow)} href={`https://www.twitch.tv/${MAIN_CHANNEL}`} target="_blank" rel="noopener noreferrer">
             Follow {MAIN_CHANNEL}</a>
         </div>

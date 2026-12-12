@@ -277,15 +277,53 @@ export function providerUrl(option: StreamOption) {
     : `https://www.youtube.com/channel/${option.id}/live`;
 }
 
-export function embedUrl(option: StreamOption, hostname: string) {
+/**
+ * The provider's embed. The single player never autoplays: the viewer presses play. A multiview screen
+ * (`play`) starts once loaded, because moving the sound reloads it with the other `muted` value.
+ */
+export function embedUrl(option: StreamOption, hostname: string, play?: { muted: boolean }) {
   if (!validProviderId(option.provider, option.id)) throw new Error("Invalid provider ID.");
   if (isUrlProvider(option.provider)) throw new Error("URL streams play in the video player, not an embed.");
-  if (option.provider === "youtube") return `https://www.youtube.com/embed/${option.id}?autoplay=0&playsinline=1`;
-  if (option.provider === "youtube_channel") {
-    return `https://www.youtube.com/embed/live_stream?${new URLSearchParams({ channel: option.id, autoplay: "0", playsinline: "1" })}`;
+  if (option.provider === "youtube" || option.provider === "youtube_channel") {
+    const query = new URLSearchParams(option.provider === "youtube_channel" ? { channel: option.id } : {});
+    query.set("autoplay", play ? "1" : "0");
+    query.set("playsinline", "1");
+    if (play?.muted) query.set("mute", "1");
+    return option.provider === "youtube"
+      ? `https://www.youtube.com/embed/${option.id}?${query}` : `https://www.youtube.com/embed/live_stream?${query}`;
   }
   if (!/^[a-zA-Z0-9.-]+$/.test(hostname)) throw new Error("Unsupported Twitch parent hostname.");
-  return `https://player.twitch.tv/?${new URLSearchParams({ channel: option.id, parent: hostname, autoplay: "false" })}`;
+  const query = new URLSearchParams({ channel: option.id, parent: hostname, autoplay: play ? "true" : "false" });
+  if (play?.muted) query.set("muted", "true");
+  return `https://player.twitch.tv/?${query}`;
+}
+
+/** Multiview shows at most this many screens; a slot has at most four streams. */
+export const MAX_SCREENS = 4;
+
+/**
+ * The streams on screen in multiview (`keys`, in order), the one with sound (`audio`) and the screens
+ * whose player the viewer loaded (`loaded`). It belongs to one slot.
+ */
+export type MultiviewState = { slotId: string; keys: string[]; audio: string; loaded: string[] };
+
+/** Streams a multiview screen can play: `link` sources are web pages, only ever opened. */
+export const screenOptions = (slot: Slot | undefined) => slot?.options.filter((option) => option.provider !== "link") ?? [];
+
+/**
+ * Like `reconcilePlayback`: a multiview ends with its slot (or a stale schedule), and screens whose
+ * stream left the slot are dropped with their load consent. It needs two playable streams.
+ */
+export function reconcileMultiview(state: MultiviewState | null, slot: Slot | undefined): MultiviewState | null {
+  if (!state) return null;
+  const playable = new Set(screenOptions(slot).map(optionKey));
+  if (!slot || state.slotId !== slot.id || playable.size < 2) return null;
+  const keys = state.keys.filter((key) => playable.has(key)).slice(0, MAX_SCREENS);
+  if (!keys.length) return null;
+  const audio = keys.includes(state.audio) ? state.audio : keys[0];
+  const loaded = state.loaded.filter((key) => keys.includes(key));
+  return keys.length === state.keys.length && audio === state.audio && loaded.length === state.loaded.length
+    ? state : { ...state, keys, audio, loaded };
 }
 
 /** The broadcast's own Twitch channel (PRODUCT.md): its chat is always on offer. */

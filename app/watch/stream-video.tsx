@@ -14,9 +14,18 @@ import styles from "@/components/streams/surface.module.css";
  * (recent Chrome does): one code path, with errors it reports. The browser's
  * own player is the fallback, for example on older iPhones.
  */
-export function StreamVideo({ kind, url, label }: { kind: "hls" | "dash"; url: string; label: string }) {
+export function StreamVideo({ kind, url, label, play }: {
+  kind: "hls" | "dash"; url: string; label: string;
+  /** A multiview screen: starts once loaded, with sound only where `muted` is false (changed without reloading). */
+  play?: { muted: boolean };
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
+  const muted = play?.muted ?? false;
+  const autoplay = Boolean(play);
+  useEffect(() => {
+    if (video.current) video.current.muted = muted;
+  }, [muted]);
 
   // `failed` is a dependency, so every way into the failure view (a library error, the video
   // element's own error event) runs this effect's cleanup and releases the player: its
@@ -65,14 +74,14 @@ export function StreamVideo({ kind, url, label }: { kind: "hls" | "dash"; url: s
           let playable = false;
           target.addEventListener("loadeddata", () => { playable = true; }, { once: true });
           player.on(MediaPlayer.events.ERROR, () => { if (!playable) fail(); });
-          player.initialize(target, url, false);
+          player.initialize(target, url, autoplay);
           destroy = () => player.destroy();
         }
       } catch { fail(); }
     }
     void start(element);
     return () => { disposed = true; destroy(); };
-  }, [kind, url, failed]);
+  }, [kind, url, failed, autoplay]);
 
   if (failed) {
     return <div className={cn(styles.playerMessage)} role="alert">
@@ -80,5 +89,6 @@ export function StreamVideo({ kind, url, label }: { kind: "hls" | "dash"; url: s
         the format may be unsupported. Copy the stream address below into a player such as VLC instead.</p>
     </div>;
   }
-  return <video ref={video} className={styles.video} controls playsInline preload="none" aria-label={label} onError={() => setFailed(true)} />;
+  return <video ref={video} className={styles.video} controls playsInline preload="none" aria-label={label} onError={() => setFailed(true)}
+    autoPlay={autoplay} muted={muted} />;
 }
