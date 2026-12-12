@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { activeSlot, decodeSlots, embedUrl, formatDuration, HOUR_MS, optionKey, overlaps, parseSelection, parseStreamSource, parseZone,
-  providerName, providerUrl, reconcilePlayback, selectedOption, validateOptions, validateWindow, type PlaybackState, type Slot, type StreamOption } from "../../lib/streams/domain";
+  providerName, providerUrl, reconcileMultiview, reconcilePlayback, selectedOption, validateOptions, validateWindow, type PlaybackState, type Slot, type StreamOption } from "../../lib/streams/domain";
 
 const twitch: StreamOption = { provider: "twitch", id: "vanderfondi", label: "Test channel" };
 const youtube: StreamOption = { provider: "youtube", id: "M7lc1UVf-VE", label: "Test video" };
@@ -108,6 +108,35 @@ test("constructed embeds disable autoplay and validate parent and IDs", () => {
   for (const host of ["", "localhost:3000", "https://example.com", "evil&parent=other"]) assert.throws(() => embedUrl(twitch, host));
   assert.throws(() => embedUrl({ ...twitch, id: "bad&autoplay=true" }, "localhost"));
   assert.throws(() => providerUrl({ ...youtube, id: "../bad" }));
+});
+
+test("multiview screens start playing, muted unless they have the sound", () => {
+  const muted = new URL(embedUrl(twitch, "localhost", { muted: true })).searchParams;
+  assert.equal(muted.get("autoplay"), "true");
+  assert.equal(muted.get("muted"), "true");
+  assert.equal(new URL(embedUrl(twitch, "localhost", { muted: false })).searchParams.get("muted"), null);
+  const video = new URL(embedUrl(youtube, "localhost", { muted: true })).searchParams;
+  assert.equal(video.get("autoplay"), "1");
+  assert.equal(video.get("mute"), "1");
+  const channel = new URL(embedUrl({ provider: "youtube_channel", id: "UCaaaaaaaaaaaaaaaaaaaaaa", label: "Channel" }, "localhost", { muted: false }));
+  assert.equal(channel.pathname, "/embed/live_stream");
+  assert.equal(channel.searchParams.get("channel"), "UCaaaaaaaaaaaaaaaaaaaaaa");
+  assert.equal(channel.searchParams.get("mute"), null);
+});
+
+test("multiview follows its slot and drops screens whose stream left", () => {
+  const keys = [optionKey(twitch), optionKey(youtube)];
+  const state = { slotId: slot.id, keys, audio: keys[1], loaded: keys };
+  assert.equal(reconcileMultiview(state, slot), state);
+  assert.equal(reconcileMultiview(state, undefined), null);
+  assert.equal(reconcileMultiview(state, { ...slot, id: "another-slot" }), null);
+  // One playable stream left: back to a single player.
+  assert.equal(reconcileMultiview(state, { ...slot, options: [twitch] }), null);
+  const page: StreamOption = { provider: "link", id: "https://example.com/live", label: "Page" };
+  assert.equal(reconcileMultiview(state, { ...slot, options: [twitch, page] }), null);
+  const third: StreamOption = { provider: "twitch", id: "another_channel", label: "Third" };
+  const after = reconcileMultiview(state, { ...slot, options: [twitch, third] });
+  assert.deepEqual(after, { slotId: slot.id, keys: [keys[0]], audio: keys[0], loaded: [keys[0]] });
 });
 
 function loadedChoice(option: StreamOption): PlaybackState {

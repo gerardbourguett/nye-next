@@ -25,7 +25,7 @@ export function decodeCountries(value: unknown): CountryMap {
 }
 
 /** Where a stream is, for the slim rail: the city of its zone, else its label. */
-const placeOf = (option: StreamOption) => option.zone ? cityFromZoneName(option.zone) : option.label;
+export const placeOf = (option: StreamOption) => option.zone ? cityFromZoneName(option.zone) : option.label;
 const TWITCH_CHAT_MIN_WIDTH = 350;
 export type Browser = { hostname: string; secure: boolean };
 
@@ -109,9 +109,10 @@ export function Avatar({ option, info, large = false, country }: { option: Strea
  * underneath. The label, source and status are in each button's text for assistive tech; on screen a live stream
  * gets a red ring and badge. What comes next lives in the room's Schedule tab.
  */
-export function StageRail({ slot, selectedKey, live, countries, onSelect }: {
+export function StageRail({ slot, selectedKeys, live, countries, onSelect }: {
   slot: Slot | undefined;
-  selectedKey: string | null;
+  /** The stream playing, or in multiview every stream on screen. */
+  selectedKeys: readonly string[];
   live: LiveMap;
   countries: CountryMap;
   onSelect: (option: StreamOption) => void;
@@ -124,7 +125,7 @@ export function StageRail({ slot, selectedKey, live, countries, onSelect }: {
         const key = optionKey(option);
         const info = live[key];
         return <li key={key}>
-          <button type="button" className={styles.channel} aria-pressed={key === selectedKey} title={option.label} onClick={() => onSelect(option)}>
+          <button type="button" className={styles.channel} aria-pressed={selectedKeys.includes(key)} title={option.label} onClick={() => onSelect(option)}>
             <span className={styles.channelIcon}>
               <Avatar option={option} info={info} country={option.zone ? countries[option.zone] : undefined} />
               {info?.live && <span className={styles.railLive} aria-hidden="true">Live</span>}
