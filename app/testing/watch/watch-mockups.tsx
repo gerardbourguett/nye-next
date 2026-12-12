@@ -238,8 +238,18 @@ type VariantProps = {
   onPick: (stream: MockStream) => void;
 };
 
-function Avatar({ stream, size = "md" }: { stream: MockStream; size?: "sm" | "md" | "lg" }) {
-  return <span aria-hidden="true" className={cn(styles.avatar, styles[`avatar-${size}`])}>{initials(stream)}</span>;
+/** The stream's icon: its place's flag when it has a country (the rail), else the place's initial. */
+function Avatar({ stream, size = "md", flag = false }: { stream: MockStream; size?: "sm" | "md" | "lg"; flag?: boolean }) {
+  const country = flag ? stream.country : null;
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(styles.avatar, styles[`avatar-${size}`], country && styles.avatarFlag)}
+      style={country ? ({ "--flag": `url(/flags/4x3/${country}.svg)` } as CSSProperties) : undefined}
+    >
+      {country ? null : initials(stream)}
+    </span>
+  );
 }
 
 /** The player before a click: the place and its local time, never an autoplaying stream. */
@@ -307,13 +317,8 @@ function Tile({ stream, screens, now }: { stream: MockStream; screens: ScreenSta
   const place = stream.place ?? "Studio";
   const hasSound = stream === screens.audio;
   const loaded = screens.loaded.has(stream.key);
-  // Side screens (every one but the screen with sound) show the place's flag until their player loads.
-  const flag = !hasSound && !loaded && stream.country ? stream.country : null;
   return (
-    <div
-      className={cn(styles.player, styles.tile, hasSound && styles.tileAudio, flag && styles.tileFlag)}
-      style={flag ? ({ "--flag": `url(/flags/4x3/${flag}.svg)` } as CSSProperties) : undefined}
-    >
+    <div className={cn(styles.player, styles.tile, hasSound && styles.tileAudio)}>
       <div className={styles.tileTop}>
         <span className={styles.tilePlace}>{place}</span>
         <time className={styles.tileTime}>{localTime(stream.zone, now)}</time>
@@ -414,7 +419,7 @@ function Channel({ streams, now, screens, onPick }: VariantProps) {
           {streams.map((stream) => (
             <li key={stream.key}>
               <button type="button" aria-pressed={screens.isOn(stream)} className={styles.railItem} onClick={() => onPick(stream)}>
-                <Avatar stream={stream} />
+                <Avatar stream={stream} flag />
                 <span className={styles.railText}>
                   <span className={styles.railName}>{stream.label}</span>
                   <span className={styles.railMeta}><StreamMeta stream={stream} now={now} /></span>
@@ -501,7 +506,7 @@ function Stage({ streams, now, screens, onPick }: VariantProps) {
             className={styles.stageRailItem}
             onClick={() => onPick(stream)}
           >
-            <Avatar stream={stream} />
+            <Avatar stream={stream} flag />
             <span className={styles.stageRailPlace}>{stream.place ?? "Studio"}</span>
           </button>
         ))}
