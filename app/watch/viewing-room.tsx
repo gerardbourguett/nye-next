@@ -1,18 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTheme } from "next-themes";
 import { activeSlot, ageSeconds, capLiveKeys, decodeSlots, embedUrl, HOUR_MS, MAIN_CHANNEL, optionKey, providerName, providerUrl, reconcilePlayback,
   selectedOption, streamHost, type PlaybackState, type Slot, type StreamOption } from "@/lib/streams/domain";
 import { SimulationNotice } from "@/components/simulation-notice";
 import { readClock, simulationQuery, type Simulation } from "@/lib/relay-clock";
 import { cn } from "@/lib/utils";
 import styles from "@/components/streams/surface.module.css";
-import { ChannelRail, ChatPanel, ComingUp, CopyAddress, localTime, source, StreamInfo, type Browser, type LiveMap } from "./room-parts";
+import { ChatPanel, ComingUp, CopyAddress, decodeCountries, localTime, RoomTabs, source, StageRail, StreamInfo, type Browser, type CountryMap,
+  type LiveMap } from "./room-parts";
 import { StreamVideo } from "./stream-video";
 
 /** `askedFor` is the deep-linked slot id this snapshot was fetched with, if any. */
-type Snapshot = { slots: Slot[]; serverNow: number; receivedAt: number; sentAt: number; askedFor: string | null };
+type Snapshot = { slots: Slot[]; countries: CountryMap; serverNow: number; receivedAt: number; sentAt: number; askedFor: string | null };
 const LIVE_POLL_MS = 60_000;
 // A preview's time has nothing to do with what the providers report now, so it shows none.
 const NO_STATUS: LiveMap = {};
@@ -29,7 +29,6 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
   const [clock, setClock] = useState<number | null>(null);
   const [browser, setBrowser] = useState<Browser | null>(null);
   const [live, setLive] = useState<LiveMap>({});
-  const { resolvedTheme } = useTheme();
   const [playback, setPlayback] = useState<PlaybackState>({ selection: null, loadedPlayer: null });
   const [requested, setRequested] = useState<Selection | null>(initialRequest);
   const [linkGone, setLinkGone] = useState(false);
@@ -65,7 +64,7 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
       const slots = decodeSlots(value.slots).filter((slot) => slot.published);
       if (!controller.signal.aborted) {
         // A shared (CDN) answer carries the server's clock from when it was made: age it by the time it has waited.
-        setSnapshot({ slots, serverNow: value.serverNow + ageSeconds(response.headers.get("age")) * 1_000, receivedAt: Date.now(), sentAt, askedFor });
+        setSnapshot({ slots, countries: decodeCountries("countries" in value ? value.countries : undefined), serverNow: value.serverNow + ageSeconds(response.headers.get("age")) * 1_000, receivedAt: Date.now(), sentAt, askedFor });
         setError(false);
       }
     } catch {
@@ -192,8 +191,8 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
       Retrying every 30 seconds. <button className={styles.button} disabled={pending} onClick={() => void refresh()}>{pending ? "Refreshing…" : "Try again"}</button>
     </div>}
     <div className={styles.room}>
-      <ChannelRail slot={slot} selectedKey={option ? optionKey(option) : null} live={statuses} onSelect={select}
-        upNext={upcoming.slice(0, 3)} />
+      <StageRail slot={slot} selectedKey={option ? optionKey(option) : null} live={statuses} onSelect={select}
+        countries={snapshot?.countries ?? {}} />
       <section className={styles.stage} aria-label="Player">
         <div className={styles.player} ref={playerColumn}>
           {option && canEmbed && loadedPlayer === playerKey && browser ?
@@ -220,16 +219,20 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
               })}>Load {providerName(option.provider)} player</button>}
             </div>}
         </div>
-        {slot && option && <StreamInfo option={option} info={info} slot={slot} now={now} />}
-        {option && <div className={styles.actions}>
-          {direct ? <CopyAddress address={option.id} />
+        {slot && option && <StreamInfo option={option} info={info} slot={slot} now={now}
+          country={option.zone ? snapshot?.countries[option.zone] : undefined} />}
+        <div className={styles.actions}>
+          {option && (direct ? <CopyAddress address={option.id} />
             : <a className={cn(styles.button, option.provider === "link" && styles.primary)} href={providerUrl(option)} target="_blank" rel="noopener noreferrer">
-              {option.provider === "link" ? `Open ${streamHost(option)}` : `Open on ${providerName(option.provider)}`}</a>}
-          {loadedPlayer === playerKey && <button className={styles.button} onClick={() => setPlayback((current) => ({ ...current, loadedPlayer: null }))}>Close player</button>}
-        </div>}
-        <p className={cn(styles.muted, styles.fineprint)}>&ldquo;Live&rdquo; and viewer counts appear only when the stream&rsquo;s own platform confirms them; until then a stream reads &ldquo;Scheduled&rdquo;. If a stream will not play here, open it directly.</p>
+              {option.provider === "link" ? `Open ${streamHost(option)}` : `Open on ${providerName(option.provider)}`}</a>)}
+          {option && loadedPlayer === playerKey && <button className={styles.button} onClick={() => setPlayback((current) => ({ ...current, loadedPlayer: null }))}>Close player</button>}
+          <a className={cn(styles.button, styles.follow)} href={`https://www.twitch.tv/${MAIN_CHANNEL}`} target="_blank" rel="noopener noreferrer">
+            Follow {MAIN_CHANNEL}</a>
+        </div>
+        <RoomTabs slot={slot} upNext={upcoming.slice(0, 3)} />
       </section>
-      <ChatPanel option={option} info={info} browser={browser} dark={resolvedTheme === "dark"} />
+      {/* The room is always dark, so the chat is too. */}
+      <ChatPanel option={option} info={info} browser={browser} dark />
     </div>
     <ComingUp upcoming={upcoming} live={statuses} loaded={snapshot !== null}
       preview={simulation ? simulationQuery(now ?? simulation.at, speed) : undefined} />

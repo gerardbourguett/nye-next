@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { cn } from "@/lib/utils";
 import {
@@ -14,6 +14,18 @@ import { watchHref } from "@/lib/streams/relay-link";
 import { LOCALE } from "@/lib/locale";
 
 export type LiveMap = Record<string, LiveInfo>;
+/** IANA zone → ISO 3166 code (lowercase), from `/watch/schedule`, for the rail's flags. */
+export type CountryMap = Record<string, string>;
+
+/** Keeps only well-formed entries: the answer is data, and a code becomes part of an image path. */
+export function decodeCountries(value: unknown): CountryMap {
+  if (!value || typeof value !== "object") return {};
+  return Object.fromEntries(Object.entries(value).filter(([zone, code]) =>
+    typeof code === "string" && /^[a-z]{2}$/.test(code) && zone.length <= 64));
+}
+
+/** Where a stream is, for the slim rail: the city of its zone, else its label. */
+const placeOf = (option: StreamOption) => option.zone ? cityFromZoneName(option.zone) : option.label;
 const TWITCH_CHAT_MIN_WIDTH = 350;
 export type Browser = { hostname: string; secure: boolean };
 
@@ -80,57 +92,58 @@ export function StatusBadge({ info }: { info: LiveInfo | undefined }) {
   return <span className={cn(styles.status, styles.muted)}>{info ? "Offline" : "Scheduled"}</span>;
 }
 
-export function Avatar({ option, info, large = false }: { option: StreamOption; info?: LiveInfo; large?: boolean }) {
-  return <span className={cn(styles.avatar, large && styles.avatarLarge, info?.live && styles.avatarLive)} aria-hidden="true">
-    {info?.avatar
+/** A stream's icon: its place's flag when known (`country`), else the provider's avatar, else the label's initial. */
+export function Avatar({ option, info, large = false, country }: { option: StreamOption; info?: LiveInfo; large?: boolean; country?: string }) {
+  const flag = country ? ({ "--flag": `url(/flags/4x3/${country}.svg)` } as CSSProperties) : undefined;
+  return <span className={cn(styles.avatar, large && styles.avatarLarge, info?.live && styles.avatarLive, flag && styles.avatarFlag)}
+    style={flag} aria-hidden="true">
+    {flag ? null : info?.avatar
       // eslint-disable-next-line @next/next/no-img-element -- provider CDN avatar, already sized by the provider
       ? <img src={info.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" />
       : option.label.slice(0, 1).toUpperCase()}
   </span>;
 }
 
-/** The left rail: this slot's streams, Twitch-sidebar style, then what comes next. */
-export function ChannelRail({ slot, selectedKey, live, onSelect, upNext }: {
+/**
+ * The slim left rail: one icon per stream of this slot (its place's flag, else the provider's avatar), the place
+ * underneath. The label, source and status are in each button's text for assistive tech; on screen a live stream
+ * gets a red ring and badge. What comes next lives in the room's Schedule tab.
+ */
+export function StageRail({ slot, selectedKey, live, countries, onSelect }: {
   slot: Slot | undefined;
   selectedKey: string | null;
   live: LiveMap;
+  countries: CountryMap;
   onSelect: (option: StreamOption) => void;
-  upNext: Slot[];
 }) {
   return <aside className={styles.rail} aria-labelledby="on-now">
-    <h2 id="on-now" className={styles.railHeading}>On now</h2>
+    <h2 id="on-now" className="sr-only">On now</h2>
     {slot ? <>
-      <p className={cn(styles.muted, styles.railSlot)}>{slot.title}</p>
+      <p className="sr-only">{slot.title}</p>
       <ul className={styles.channels}>{slot.options.map((option) => {
         const key = optionKey(option);
+        const info = live[key];
         return <li key={key}>
-          <button type="button" className={styles.channel} aria-pressed={key === selectedKey} onClick={() => onSelect(option)}>
-            <Avatar option={option} info={live[key]} />
-            <span className={styles.channelText}>
-              <span className={styles.channelName}>{option.label}</span>
-              <span className={styles.channelMeta}>{source(option)}</span>
+          <button type="button" className={styles.channel} aria-pressed={key === selectedKey} title={option.label} onClick={() => onSelect(option)}>
+            <span className={styles.channelIcon}>
+              <Avatar option={option} info={info} country={option.zone ? countries[option.zone] : undefined} />
+              {info?.live && <span className={styles.railLive} aria-hidden="true">Live</span>}
             </span>
-            <StatusBadge info={live[key]} />
+            <span className={styles.channelPlace} aria-hidden="true">{placeOf(option)}</span>
+            <span className="sr-only">{option.label}, {source(option)}, <StatusBadge info={info} /></span>
           </button>
         </li>;
       })}</ul>
-    </> : <p className={styles.muted}>Streams appear here when a published slot begins.</p>}
-    {upNext.length > 0 && <>
-      <h3 className={styles.railHeading}>Up next</h3>
-      <ul className={styles.upNext}>{upNext.map((item) => <li key={item.id}>
-        <time dateTime={item.starts_at} className={styles.time}>{localTime(item.starts_at)}</time>
-        <span>{item.title}</span>
-      </li>)}</ul>
-    </>}
+    </> : <p className={cn(styles.muted, styles.railEmpty)}>Streams appear here when a slot begins.</p>}
   </aside>;
 }
 
 /** Below the player: who is on, what the provider says they are streaming, and for how long. */
-export function StreamInfo({ option, info, slot, now }: {
-  option: StreamOption; info: LiveInfo | undefined; slot: Slot; now: number | null;
+export function StreamInfo({ option, info, slot, now, country }: {
+  option: StreamOption; info: LiveInfo | undefined; slot: Slot; now: number | null; country?: string;
 }) {
   return <div className={styles.streamInfo}>
-    <Avatar option={option} info={info} large />
+    <Avatar option={option} info={info} large country={country} />
     <div className={styles.streamText}>
       <h2 id="scheduled-now" aria-live="polite">{option.label}</h2>
       {info?.title && <p className={styles.streamTitle}>{info.title}</p>}
@@ -144,6 +157,41 @@ export function StreamInfo({ option, info, slot, now }: {
       {info?.live && info.startedAt && now !== null && <span className={cn(styles.muted, styles.time)}>
         Live for {uptime(info.startedAt, now)}
       </span>}
+    </div>
+  </div>;
+}
+
+const TABS = [["about", "About"], ["schedule", "Schedule"]] as const;
+type Tab = (typeof TABS)[number][0];
+
+/** Under the stream strip: About (this slot and the fine print) and Schedule (the next three slots). */
+export function RoomTabs({ slot, upNext }: { slot: Slot | undefined; upNext: Slot[] }) {
+  const [tab, setTab] = useState<Tab>("about");
+  const buttons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const onKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const to = event.key === "ArrowRight" ? (index + 1) % TABS.length : event.key === "ArrowLeft" ? (index + TABS.length - 1) % TABS.length
+      : event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : -1;
+    if (to < 0) return;
+    event.preventDefault();
+    setTab(TABS[to][0]);
+    buttons.current[TABS[to][0]]?.focus();
+  };
+  return <div className={styles.tabsBox}>
+    <div role="tablist" aria-label="About this room" className={styles.tabs}>
+      {TABS.map(([id, label], index) => <button key={id} ref={(node) => { buttons.current[id] = node; }} type="button" role="tab"
+        id={`room-tab-${id}`} aria-selected={tab === id} aria-controls="room-panel" tabIndex={tab === id ? 0 : -1}
+        className={styles.tab} onClick={() => setTab(id)} onKeyDown={(event) => onKey(event, index)}>{label}</button>)}
+    </div>
+    <div role="tabpanel" id="room-panel" aria-labelledby={`room-tab-${tab}`} className={styles.tabPanel} tabIndex={0}>
+      {tab === "about" ? <>
+        {slot && <p>{slot.title} · {localTime(slot.starts_at)} – {localTime(slot.ends_at)} · {slot.options.length}{" "}
+          {slot.options.length === 1 ? "stream" : "streams"}; pick one in the rail. The chat is always {MAIN_CHANNEL}&rsquo;s.</p>}
+        <p className={cn(styles.muted, styles.fineprint)}>&ldquo;Live&rdquo; and viewer counts appear only when the stream&rsquo;s own
+          platform confirms them; until then a stream reads &ldquo;Scheduled&rdquo;. If a stream will not play here, open it directly.</p>
+      </> : upNext.length ? <ol className={styles.upNext}>{upNext.map((item) => <li key={item.id}>
+        <time dateTime={item.starts_at} className={styles.time}>{localTime(item.starts_at)}</time>
+        <span>{item.title}</span>
+      </li>)}</ol> : <p className={styles.muted}>Nothing else is scheduled in the next 14 days.</p>}
     </div>
   </div>;
 }
