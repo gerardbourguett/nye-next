@@ -7,6 +7,11 @@ const channel = (page: import("@playwright/test").Page, label: string) =>
   page.getByRole("complementary", { name: "On now" }).getByRole("button", { name: new RegExp(label.replace(/[()]/g, "\\$&")) });
 import { expect, test } from "./test";
 
+const LIVE_VIDEO = "4t4AQ15yj1M";
+/** The room resolves a channel's live video through this site; tests answer for it, like the providers. */
+const channelLive = (page: import("@playwright/test").Page, videoId: string | null = LIVE_VIDEO) =>
+  page.route("**/watch/live-video?**", (route) => route.fulfill({ json: { videoId } }));
+
 const rail = (page: import("@playwright/test").Page) => page.getByRole("complementary", { name: "On now" });
 
 test("shows the slot on now, without loading any player or chat", async ({ page }) => {
@@ -23,20 +28,36 @@ test("shows the slot on now, without loading any player or chat", async ({ page 
   await expect(page.getByText("Draft (test)")).toHaveCount(0);
 });
 
-test("loads a YouTube player and chat only on click", async ({ page }) => {
+test("loads a YouTube channel's live video only on click", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/watch/live-video?**", (route) => { asked++; return route.fulfill({ json: { videoId: LIVE_VIDEO } }); });
   await page.goto("/watch");
   await rail(page).getByRole("button", { name: new RegExp(STREAMS.harbour.label.replace(/[()]/g, "\\$&")) }).click();
   await expect(page.getByRole("heading", { level: 2, name: STREAMS.harbour.label })).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
   await page.getByRole("button", { name: "Load YouTube player" }).click();
-  await expect(page.locator("iframe").first()).toHaveAttribute("src", new RegExp(`youtube.*${STREAMS.harbour.id}`));
+  await expect(page.locator("iframe").first()).toHaveAttribute("src", new RegExp(`^https://www\\.youtube\\.com/embed/${LIVE_VIDEO}\\?`));
+  await expect(page.locator("iframe").first()).not.toHaveAttribute("src", /live_stream/);
+  expect(asked).toBe(1);
   await page.getByRole("button", { name: "Close player" }).click();
   await expect(page.locator("iframe")).toHaveCount(0);
+});
+
+test("a channel that is not live shows a message and a link, not a player", async ({ page }) => {
+  await channelLive(page, null);
+  await page.goto("/watch");
+  await rail(page).getByRole("button", { name: new RegExp(STREAMS.harbour.label.replace(/[()]/g, "\\$&")) }).click();
+  await page.getByRole("button", { name: "Load YouTube player" }).click();
+  await expect(page.getByText("is not live on YouTube right now.")).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open on YouTube" }).first())
+    .toHaveAttribute("href", `https://www.youtube.com/channel/${STREAMS.harbour.id}/live`);
 });
 
 test("multiview shows the hour's playable streams, loads them on click and moves the sound", async ({ page }) => {
   await page.route("https://streams.example.test/**", (route) =>
     route.fulfill({ status: 200, contentType: "application/vnd.apple.mpegurl", headers: CORS, body: PLAYLIST }));
+  await channelLive(page);
   await page.goto("/watch");
   await page.getByRole("group", { name: "Screens" }).getByRole("button", { name: "Multiview" }).click();
   // The broadcaster page only opens elsewhere, so three of the four streams get a screen.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeSlot, decodeSlots, embedUrl, formatDuration, HOUR_MS, optionKey, overlaps, parseSelection, parseStreamSource, parseZone,
+import { activeSlot, decodeSlots, embedUrl, youtubeEmbedUrl, formatDuration, HOUR_MS, optionKey, overlaps, parseSelection, parseStreamSource, parseZone,
   providerName, providerUrl, reconcileMultiview, reconcilePlayback, selectedOption, validateOptions, validateWindow, type PlaybackState, type Slot, type StreamOption } from "../../lib/streams/domain";
 
 const twitch: StreamOption = { provider: "twitch", id: "vanderfondi", label: "Test channel" };
@@ -118,10 +118,15 @@ test("multiview screens start playing, muted unless they have the sound", () => 
   const video = new URL(embedUrl(youtube, "localhost", { muted: true })).searchParams;
   assert.equal(video.get("autoplay"), "1");
   assert.equal(video.get("mute"), "1");
-  const channel = new URL(embedUrl({ provider: "youtube_channel", id: "UCaaaaaaaaaaaaaaaaaaaaaa", label: "Channel" }, "localhost", { muted: false }));
-  assert.equal(channel.pathname, "/embed/live_stream");
-  assert.equal(channel.searchParams.get("channel"), "UCaaaaaaaaaaaaaaaaaaaaaa");
-  assert.equal(channel.searchParams.get("mute"), null);
+  // A channel plays through its resolved live video, with the same parameters as a video.
+  const live = new URL(youtubeEmbedUrl("4t4AQ15yj1M", { muted: false }));
+  assert.equal(live.pathname, "/embed/4t4AQ15yj1M");
+  assert.equal(live.searchParams.get("autoplay"), "1");
+  assert.equal(live.searchParams.get("mute"), null);
+  assert.equal(new URL(youtubeEmbedUrl("4t4AQ15yj1M", { muted: true })).searchParams.get("mute"), "1");
+  assert.equal(youtubeEmbedUrl("4t4AQ15yj1M"), "https://www.youtube.com/embed/4t4AQ15yj1M?autoplay=0&playsinline=1");
+  assert.throws(() => youtubeEmbedUrl("short"));
+  assert.throws(() => youtubeEmbedUrl("UCaaaaaaaaaaaaaaaaaaaaaa"));
 });
 
 test("multiview follows its slot and drops screens whose stream left", () => {
@@ -226,8 +231,8 @@ test("YouTube channel lives accept canonical channel URLs and IDs only", () => {
   }
   assert.throws(() => parseStreamSource("youtube", channel.id));
   assert.equal(providerUrl(channel), `https://www.youtube.com/channel/${channel.id}/live`);
-  assert.equal(embedUrl(channel, "example.com"),
-    `https://www.youtube.com/embed/live_stream?channel=${channel.id}&autoplay=0&playsinline=1`);
+  // The channel-level embed no longer plays: a channel is embedded through its live video instead.
+  assert.throws(() => embedUrl(channel, "example.com"));
   assert.equal(providerName(channel.provider), "YouTube");
 });
 

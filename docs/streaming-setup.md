@@ -299,8 +299,15 @@ y del navegador están pendientes; las comprobaciones unitarias no los sustituye
 - El enlace profundo selecciona el stream cuando empieza su hora; el reproductor
   sigue cargándose solo con un clic.
 - **YouTube channel (live)** reproduce lo que el canal tenga en vivo
-  (`embed/live_stream?channel=UC…`). Sirve cuando el ID del video se conoce recién
-  el mismo día. Si el canal no está en vivo, el mensaje lo muestra YouTube.
+  Sirve cuando el ID del video se conoce recién el mismo día. Al pulsar “Load YouTube
+  player”, la sala pide a este sitio (`/watch/live-video`) el video que el canal tiene en
+  vivo y lo incrusta (`embed/<ID del video>`); el formato `embed/live_stream?channel=`
+  ya no funciona en YouTube. Si el canal no está en vivo, o no se pudo averiguar, la sala
+  lo dice y ofrece abrir el canal en YouTube. Una página del canal que no se puede leer
+  (consentimiento, verificación anti-bots, diseño desconocido) es un fallo 502 que se
+  registra como `provider_error` (etapa `live_page`), nunca “no está en vivo”. El
+  navegador recuerda el ID del video cerca de 1 minuto; “Try again” siempre consulta
+  al servidor.
 - “Reuse a saved stream” lista las opciones distintas de las últimas 200 franjas;
   no existe una tabla de canales aparte.
 
@@ -321,9 +328,15 @@ no use el prefijo `NEXT_PUBLIC_`. Configúrelas en `.env.local` y en Vercel
    habilite “YouTube Data API v3” y cree una clave de API. Restrínjala a esa API.
    Cada consulta de videos cuesta 1 unidad de la cuota diaria de 10.000; los
    resultados se guardan 60 s por instancia y 30 s en la CDN.
-3. Los canales de YouTube (`youtube_channel`) se detectan por su feed público de
-   subidas: si el directo no aparece entre los 15 videos más recientes del feed,
-   se mostrará como “Offline”.
+3. El estado de los canales de YouTube (`youtube_channel`) se detecta por su feed público
+   de subidas: si el directo no aparece entre los 15 videos más recientes del feed,
+   se mostrará como “Offline”. Para reproducirlos, el servidor averigua el video en vivo
+   con esa misma clave o, sin clave, leyendo la página pública
+   `youtube.com/channel/UC…/live` (resultado en caché 30 s por instancia y en la CDN).
+4. Si un proveedor rechaza las credenciales (por ejemplo un secreto de Twitch vencido), los
+   streams siguen figurando como “Scheduled” y el servidor registra una línea
+   `"event":"provider_error"` (proveedor, etapa y estado HTTP; nunca secretos), como máximo
+   una por minuto. Búsquela en los registros de Vercel.
 
 ### Otras fuentes: HLS, DASH, enlaces y listas .m3u
 

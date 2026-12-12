@@ -278,20 +278,25 @@ export function providerUrl(option: StreamOption) {
 }
 
 /**
+ * YouTube's embed of one video. A channel's live is embedded through its current live video's ID, resolved by
+ * `/watch/live-video`: the `embed/live_stream?channel=` form no longer plays ("video unavailable").
+ */
+export function youtubeEmbedUrl(videoId: string, play?: { muted: boolean }) {
+  if (!YOUTUBE_ID.test(videoId)) throw new Error("Invalid YouTube video ID.");
+  const query = new URLSearchParams({ autoplay: play ? "1" : "0", playsinline: "1" });
+  if (play?.muted) query.set("mute", "1");
+  return `https://www.youtube.com/embed/${videoId}?${query}`;
+}
+
+/**
  * The provider's embed. The single player never autoplays: the viewer presses play. A multiview screen
  * (`play`) starts once loaded, because moving the sound reloads it with the other `muted` value.
  */
 export function embedUrl(option: StreamOption, hostname: string, play?: { muted: boolean }) {
   if (!validProviderId(option.provider, option.id)) throw new Error("Invalid provider ID.");
   if (isUrlProvider(option.provider)) throw new Error("URL streams play in the video player, not an embed.");
-  if (option.provider === "youtube" || option.provider === "youtube_channel") {
-    const query = new URLSearchParams(option.provider === "youtube_channel" ? { channel: option.id } : {});
-    query.set("autoplay", play ? "1" : "0");
-    query.set("playsinline", "1");
-    if (play?.muted) query.set("mute", "1");
-    return option.provider === "youtube"
-      ? `https://www.youtube.com/embed/${option.id}?${query}` : `https://www.youtube.com/embed/live_stream?${query}`;
-  }
+  if (option.provider === "youtube_channel") throw new Error("A YouTube channel plays through its current live video: resolve it first.");
+  if (option.provider === "youtube") return youtubeEmbedUrl(option.id, play);
   if (!/^[a-zA-Z0-9.-]+$/.test(hostname)) throw new Error("Unsupported Twitch parent hostname.");
   const query = new URLSearchParams({ channel: option.id, parent: hostname, autoplay: play ? "true" : "false" });
   if (play?.muted) query.set("muted", "true");
