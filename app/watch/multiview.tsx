@@ -4,6 +4,7 @@ import { embedUrl, MAX_SCREENS, type MultiviewState, optionKey, providerName, pr
 import { cn } from "@/lib/utils";
 import styles from "@/components/streams/surface.module.css";
 import { placeOf, StatusBadge, type Browser, type LiveMap } from "./room-parts";
+import { ChannelPlayer } from "./channel-player";
 import { StreamVideo } from "./stream-video";
 
 /** Two columns only when each holds a Twitch player at its 400-pixel minimum; otherwise screens stack. */
@@ -42,7 +43,8 @@ export function ScreenBar({ multi, playable, place, waiting, onMulti, onLoadAll 
  * loaded and only the one with sound is unmuted: providers take mute as an embed setting, so moving the sound
  * reloads those two players (live streams lose nothing). HLS and DASH screens switch sound in place.
  */
-export function Screens({ state, options, live, browser, width, onLoad, onSound, onRemove }: {
+export function Screens({ slotId, state, options, live, browser, width, onLoad, onSound, onRemove }: {
+  slotId: string;
   state: MultiviewState;
   options: StreamOption[];
   live: LiveMap;
@@ -61,13 +63,14 @@ export function Screens({ state, options, live, browser, width, onLoad, onSound,
       const sound = key === state.audio;
       // Three screens on two columns: the one with sound spans both.
       const tileWidth = columns === 2 && !(shown.length === 3 && sound) ? half : width;
-      return <Screen key={key} option={option} sound={sound} loaded={state.loaded.includes(key)} info={live[key]} browser={browser}
+      return <Screen key={key} slotId={slotId} option={option} sound={sound} loaded={state.loaded.includes(key)} info={live[key]} browser={browser}
         width={tileWidth} removable={shown.length > 1} onLoad={() => onLoad(key)} onSound={() => onSound(key)} onRemove={() => onRemove(key)} />;
     })}
   </div>;
 }
 
-function Screen({ option, sound, loaded, info, browser, width, removable, onLoad, onSound, onRemove }: {
+function Screen({ slotId, option, sound, loaded, info, browser, width, removable, onLoad, onSound, onRemove }: {
+  slotId: string;
   option: StreamOption;
   sound: boolean;
   loaded: boolean;
@@ -98,6 +101,7 @@ function Screen({ option, sound, loaded, info, browser, width, removable, onLoad
     <div className={styles.player}>
       {loaded && fits && browser
         ? direct ? <StreamVideo kind={direct} url={option.id} label={option.label} play={play} />
+          : option.provider === "youtube_channel" ? <ChannelPlayer slotId={slotId} option={option} play={play} />
           // Keyed by sound: the provider reads mute only when the player loads.
           : <iframe key={sound ? "sound" : "muted"} src={embedUrl(option, browser.hostname, play)}
             title={`${option.label} on ${providerName(option.provider)}${sound ? "" : " (muted)"}`}

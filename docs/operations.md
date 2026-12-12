@@ -30,6 +30,11 @@
 - **Errores del servidor:** `instrumentation.ts` escribe una línea JSON por error
   (`"event":"request_error"`, con ruta, tipo y `digest`) en los registros de Vercel
   (**Logs**, busque `request_error`). No incluye parámetros de la URL ni cuerpos.
+  También se registra una línea `"event":"provider_error"` cuando Twitch o YouTube
+  rechazan o no responden a una consulta de estado (`provider`, `stage`: `token`, `streams`,
+  `users`, `videos`, `feed` o `live_page`; `status` HTTP o `null`; `reason`), como máximo una por
+  minuto por proveedor y etapa en cada instancia. Un `status` 400/401/403 en `token` suele
+  indicar un Client ID o Secret incorrecto o vencido. No incluye credenciales ni la URL.
 - **Aviso automático:** el flujo `.github/workflows/monitor.yml` revisa cada 30
   minutos `/`, `/road-to`, `/watch` y `/health`. Un fallo (página caída, programación
   ilegible o catálogo atrasado) marca la ejecución en rojo y GitHub envía un correo.

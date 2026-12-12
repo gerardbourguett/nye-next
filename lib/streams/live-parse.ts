@@ -84,6 +84,33 @@ export function parseChannelFeed(xml: string): string[] {
   return ids.slice(0, 15);
 }
 
+/**
+ * The live video a channel's `/channel/UC…/live` page points to: while the channel is live, the page's
+ * canonical link is that video's watch URL; otherwise it stays the channel's own address. Only an 11-character
+ * ID on a `youtube.com` watch address is "live", and only a youtube.com channel address (`/channel/UC…`,
+ * `/@handle`, `/c/…`, `/user/…`) is "offline". Anything else (no canonical link, a consent or bot-check page,
+ * an unknown layout, a foreign host) is "unknown": the page could not be read, which is not the same as not live.
+ */
+export type ChannelLivePage = { kind: "live"; videoId: string } | { kind: "offline" } | { kind: "unknown" };
+
+export function parseChannelLivePage(html: string): ChannelLivePage {
+  const unknown: ChannelLivePage = { kind: "unknown" };
+  for (const tag of html.matchAll(/<link\b[^>]*>/gi)) {
+    if (!/\srel\s*=\s*["']canonical["']/i.test(tag[0])) continue;
+    const href = /\shref\s*=\s*"([^"]*)"|\shref\s*=\s*'([^']*)'/i.exec(tag[0]);
+    const value = href?.[1] ?? href?.[2];
+    if (!value) return unknown;
+    try {
+      const url = new URL(value.replace(/&amp;/g, "&"));
+      if (url.protocol !== "https:" || (url.hostname !== "www.youtube.com" && url.hostname !== "youtube.com")) return unknown;
+      const id = url.searchParams.get("v");
+      if (url.pathname === "/watch") return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? { kind: "live", videoId: id } : unknown;
+      return /^\/(?:channel\/UC[A-Za-z0-9_-]+|@[^/]+|c\/[^/]+|user\/[^/]+)\/?$/.test(url.pathname) ? { kind: "offline" } : unknown;
+    } catch { return unknown; }
+  }
+  return unknown;
+}
+
 /** What a stream's own playlist says: running now, finished, or not a playlist at all. */
 export type PlaylistReading = { state: "live" | "ended" | "invalid" } | { state: "master"; variant: string };
 

@@ -11,6 +11,7 @@ import styles from "@/components/streams/surface.module.css";
 import { ScreenBar, Screens } from "./multiview";
 import { ChatPanel, ComingUp, CopyAddress, decodeCountries, localTime, placeOf, RoomTabs, source, StageRail, StreamInfo, type Browser, type CountryMap,
   type LiveMap } from "./room-parts";
+import { ChannelPlayer } from "./channel-player";
 import { StreamVideo } from "./stream-video";
 
 /** `askedFor` is the deep-linked slot id this snapshot was fetched with, if any. */
@@ -239,12 +240,13 @@ export function ViewingRoom({ requested: initialRequest = null, simulation = nul
           onLoadAll={() => updateMulti((state) => ({ ...state, loaded: state.keys }))} />}
         {/* Measures the column for both views, so it never unmounts. */}
         <div ref={playerColumn} className={styles.playerColumn}>
-        {multi ? <Screens state={multi} options={playable} live={statuses} browser={browser} width={width}
+        {multi && slot ? <Screens slotId={slot.id} state={multi} options={playable} live={statuses} browser={browser} width={width}
           onLoad={(key) => updateMulti((state) => ({ ...state, loaded: [...state.loaded, key] }))}
           onSound={(key) => updateMulti((state) => ({ ...state, audio: key }))} onRemove={removeScreen} /> :
         <div className={styles.player}>
-          {option && canEmbed && loadedPlayer === playerKey && browser ?
+          {option && slot && canEmbed && loadedPlayer === playerKey && browser ?
             direct ? <StreamVideo key={playerKey} kind={direct} url={option.id} label={option.label} /> :
+              option.provider === "youtube_channel" ? <ChannelPlayer key={playerKey} slotId={slot.id} option={option} /> :
               <iframe key={playerKey} src={embedUrl(option, browser.hostname)} title={`${option.label} on ${providerName(option.provider)}`}
                 allow="fullscreen; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> :
             <div className={cn(styles.playerMessage, info?.thumbnail && styles.poster)}>

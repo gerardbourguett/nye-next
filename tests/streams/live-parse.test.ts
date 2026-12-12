@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseChannelFeed, parseTwitchStreams, parseTwitchUsers, parseYouTubeVideos } from "../../lib/streams/live-parse";
+import { parseChannelFeed, parseChannelLivePage, parseTwitchStreams, parseTwitchUsers, parseYouTubeVideos } from "../../lib/streams/live-parse";
 import { MAIN_CHANNEL, twitchChatUrl, youtubeChatUrl } from "../../lib/streams/domain";
 
 test("Twitch streams: live entries keyed by login, sized thumbnails, unsafe fields dropped", () => {
@@ -86,4 +86,31 @@ test("DASH manifests: dynamic means live, static is a recording, other text is i
   assert.deepEqual(readMpd('<MPD data-x=">" type="dynamic"></MPD>'), { state: "live" });
   assert.deepEqual(readMpd('\uFEFF<?xml version="1.0"?><!DOCTYPE MPD><mpd:MPD xmlns:mpd="urn:x" type=\'dynamic\'/>'), { state: "live" });
   assert.deepEqual(readMpd(""), { state: "invalid" });
+});
+
+test("a channel's live page: live, offline (channel canonical) or unknown (unreadable)", () => {
+  const page = (link: string) => `<!DOCTYPE html><html><head><title>x</title>${link}</head><body></body></html>`;
+  const live = (id: string) => ({ kind: "live", videoId: id });
+  assert.deepEqual(parseChannelLivePage(page('<link rel="canonical" href="https://www.youtube.com/watch?v=4t4AQ15yj1M">')), live("4t4AQ15yj1M"));
+  assert.deepEqual(parseChannelLivePage(page('<link href="https://youtube.com/watch?v=4t4AQ15yj1M&amp;feature=x" rel="canonical" />')), live("4t4AQ15yj1M"));
+  assert.deepEqual(parseChannelLivePage(page("<link rel='canonical' href='https://www.youtube.com/watch?v=abc_DEF-123'>")), live("abc_DEF-123"));
+  // Offline: the canonical stays the channel's own youtube.com address.
+  for (const href of ["https://www.youtube.com/channel/UCSJ4gkVC6NrvII8umztf0Ow", "https://www.youtube.com/@LofiGirl",
+    "https://www.youtube.com/c/LofiGirl", "https://www.youtube.com/user/lofigirl"]) {
+    assert.deepEqual(parseChannelLivePage(page(`<link rel="canonical" href="${href}">`)), { kind: "offline" }, href);
+  }
+  // Unknown: anything else is a page that could not be read, never "not live".
+  for (const href of ["https://www.youtube.com/watch?v=short", "https://www.youtube.com/watch?v=4t4AQ15yj1M12", "https://www.youtube.com/watch",
+    "https://evil.example/watch?v=4t4AQ15yj1M", "https://evil.example/channel/UCSJ4gkVC6NrvII8umztf0Ow", "https://www.youtube.com.evil.example/watch?v=4t4AQ15yj1M",
+    "http://www.youtube.com/watch?v=4t4AQ15yj1M", "https://www.youtube.com/live/4t4AQ15yj1M", "https://www.youtube.com/", "javascript:alert(1)", "not a url"]) {
+    assert.deepEqual(parseChannelLivePage(page(`<link rel="canonical" href="${href}">`)), { kind: "unknown" }, href);
+  }
+  // No canonical, other links, a lookalike attribute, an empty page and a consent interstitial say nothing.
+  assert.deepEqual(parseChannelLivePage(page('<link rel="alternate" href="https://www.youtube.com/watch?v=4t4AQ15yj1M">')), { kind: "unknown" });
+  assert.deepEqual(parseChannelLivePage(page('<link data-rel="canonical" href="https://www.youtube.com/watch?v=4t4AQ15yj1M">')), { kind: "unknown" });
+  assert.deepEqual(parseChannelLivePage(page('<link rel="canonical" data-href="https://www.youtube.com/watch?v=4t4AQ15yj1M">')), { kind: "unknown" });
+  assert.deepEqual(parseChannelLivePage(page("")), { kind: "unknown" });
+  assert.deepEqual(parseChannelLivePage(""), { kind: "unknown" });
+  assert.deepEqual(parseChannelLivePage('<html><head><title>Before you continue to YouTube</title><link rel="canonical" href="https://consent.youtube.com/m?continue=x"></head></html>'), { kind: "unknown" });
+  assert.deepEqual(parseChannelLivePage('<html><head><title>Before you continue</title></head><body><form action="https://consent.youtube.com/save"></form></body></html>'), { kind: "unknown" });
 });
