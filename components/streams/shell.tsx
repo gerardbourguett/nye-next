@@ -29,5 +29,9 @@ export function StreamShell({ title, description, children, admin = false, wide 
       {children}
     </main>
   );
-  return admin || year === undefined ? main : <><SiteHeader year={year} current="watch" query={query} />{main}</>;
+  if (admin || year === undefined) return main;
+  // The room is always dark, whatever the site theme: it dims around the picture.
+  return <div className="dark flex flex-1 flex-col bg-background text-foreground [color-scheme:dark]">
+    <SiteHeader year={year} current="watch" query={query} />{main}
+  </div>;
 }

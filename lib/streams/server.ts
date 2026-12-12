@@ -6,6 +6,7 @@ import { authorizeAdmin } from "./authorization";
 import { decodeSlots, HOUR_MS, MIN_SLOT_MS, UUID, type Slot } from "./domain";
 import { ttlCache } from "../ttl-cache";
 import { editionStreamWindow } from "./relay-link";
+import catalog from "@/data/timezones.json";
 
 export const SLOT_FIELDS = "id,title,starts_at,ends_at,published,options";
 
@@ -59,7 +60,23 @@ export async function publicSchedule(requestedSlotId?: string, at?: number) {
   if (upcoming.error || ended.error || linked.error) throw new Error("Schedule unavailable.");
   const slots = [...decodeSlots(ended.data), ...decodeSlots(upcoming.data)];
   for (const slot of decodeSlots(linked.data)) if (!slots.some((item) => item.id === slot.id)) slots.push(slot);
-  return { slots, serverNow: at ?? Date.now() };
+  return { slots, serverNow: at ?? Date.now(), countries: zoneCountries(slots) };
+}
+
+/** ISO 3166 codes (lowercase, as `/flags/4x3/<code>.svg` names them) of the bundled catalog's zones. */
+const COUNTRY_OF_ZONE = new Map(catalog.zones.flatMap((zone) =>
+  /^[A-Z]{2}$/.test(zone.countryCode) ? [[zone.zoneName, zone.countryCode.toLowerCase()] as const] : []));
+
+/** The country of each zone the slots' streams celebrate, for the room's flags. Zones without one are left out. */
+export function zoneCountries(slots: Slot[]): Record<string, string> {
+  const countries: Record<string, string> = {};
+  for (const slot of slots) {
+    for (const option of slot.options) {
+      const country = option.zone && COUNTRY_OF_ZONE.get(option.zone);
+      if (option.zone && country) countries[option.zone] = country;
+    }
+  }
+  return countries;
 }
 
 const PAGE = 500;

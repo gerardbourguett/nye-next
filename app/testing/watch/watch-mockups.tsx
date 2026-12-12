@@ -3,7 +3,7 @@
 import {
   ArrowUpRight, Check, ChevronDown, Heart, LayoutGrid, MessageSquare, Play, Plus, Radio, Share2, Square, Volume2, VolumeX, X,
 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { editionClass } from "@/lib/edition";
 import { LOCALE } from "@/lib/locale";
@@ -43,14 +43,22 @@ const VIEWS = [
 ] as const;
 type ViewId = (typeof VIEWS)[number]["id"];
 
-type MockStream = { key: string; label: string; place: string | null; zone: string | null; provider: "Twitch" | "YouTube" | "HLS" | "Web" };
+type MockStream = {
+  key: string;
+  label: string;
+  place: string | null;
+  zone: string | null;
+  /** ISO 3166 code of the place, for its flag (`/flags/4x3/<code>.svg`); the studio has none. */
+  country: string | null;
+  provider: "Twitch" | "YouTube" | "HLS" | "Web";
+};
 
 /** One hour's lineup, in the order the admin would enter it. The selector shows 1 to 4 of them. */
 const STREAMS: MockStream[] = [
-  { key: "tokyo", label: "Shibuya crossing (mock)", place: "Tokyo", zone: "Asia/Tokyo", provider: "Twitch" },
-  { key: "seoul", label: "Bosingak bell (mock)", place: "Seoul", zone: "Asia/Seoul", provider: "YouTube" },
-  { key: "studio", label: "vanderfondi studio (mock)", place: null, zone: null, provider: "Twitch" },
-  { key: "palau", label: "Koror waterfront (mock)", place: "Palau", zone: "Pacific/Palau", provider: "HLS" },
+  { key: "tokyo", label: "Shibuya crossing (mock)", place: "Tokyo", zone: "Asia/Tokyo", country: "jp", provider: "Twitch" },
+  { key: "seoul", label: "Bosingak bell (mock)", place: "Seoul", zone: "Asia/Seoul", country: "kr", provider: "YouTube" },
+  { key: "studio", label: "vanderfondi studio (mock)", place: null, zone: null, country: null, provider: "Twitch" },
+  { key: "palau", label: "Koror waterfront (mock)", place: "Palau", zone: "Pacific/Palau", country: "pw", provider: "HLS" },
 ];
 
 /** Multiview shows at most this many players side by side (a slot has 1–4 streams). */
@@ -230,8 +238,18 @@ type VariantProps = {
   onPick: (stream: MockStream) => void;
 };
 
-function Avatar({ stream, size = "md" }: { stream: MockStream; size?: "sm" | "md" | "lg" }) {
-  return <span aria-hidden="true" className={cn(styles.avatar, styles[`avatar-${size}`])}>{initials(stream)}</span>;
+/** The stream's icon: its place's flag when it has a country (the rail), else the place's initial. */
+function Avatar({ stream, size = "md", flag = false }: { stream: MockStream; size?: "sm" | "md" | "lg"; flag?: boolean }) {
+  const country = flag ? stream.country : null;
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(styles.avatar, styles[`avatar-${size}`], country && styles.avatarFlag)}
+      style={country ? ({ "--flag": `url(/flags/4x3/${country}.svg)` } as CSSProperties) : undefined}
+    >
+      {country ? null : initials(stream)}
+    </span>
+  );
 }
 
 /** The player before a click: the place and its local time, never an autoplaying stream. */
@@ -298,13 +316,14 @@ function ScreenBar({ screens }: { screens: ScreenState }) {
 function Tile({ stream, screens, now }: { stream: MockStream; screens: ScreenState; now: number | null }) {
   const place = stream.place ?? "Studio";
   const hasSound = stream === screens.audio;
+  const loaded = screens.loaded.has(stream.key);
   return (
     <div className={cn(styles.player, styles.tile, hasSound && styles.tileAudio)}>
       <div className={styles.tileTop}>
         <span className={styles.tilePlace}>{place}</span>
         <time className={styles.tileTime}>{localTime(stream.zone, now)}</time>
       </div>
-      {screens.loaded.has(stream.key) ? (
+      {loaded ? (
         <p className={styles.tileNote}>{stream.provider} player (mock)</p>
       ) : (
         <button
@@ -400,7 +419,7 @@ function Channel({ streams, now, screens, onPick }: VariantProps) {
           {streams.map((stream) => (
             <li key={stream.key}>
               <button type="button" aria-pressed={screens.isOn(stream)} className={styles.railItem} onClick={() => onPick(stream)}>
-                <Avatar stream={stream} />
+                <Avatar stream={stream} flag />
                 <span className={styles.railText}>
                   <span className={styles.railName}>{stream.label}</span>
                   <span className={styles.railMeta}><StreamMeta stream={stream} now={now} /></span>
@@ -487,7 +506,7 @@ function Stage({ streams, now, screens, onPick }: VariantProps) {
             className={styles.stageRailItem}
             onClick={() => onPick(stream)}
           >
-            <Avatar stream={stream} />
+            <Avatar stream={stream} flag />
             <span className={styles.stageRailPlace}>{stream.place ?? "Studio"}</span>
           </button>
         ))}
