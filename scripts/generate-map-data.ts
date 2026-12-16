@@ -18,7 +18,7 @@ import bundled from "../data/timezones.json";
 const FILE = "File:World_Time_Zones_Map.svg";
 const API = `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(FILE)}&prop=imageinfo&iiprop=url|timestamp|extmetadata&format=json`;
 const USER_AGENT = "nye-next map generator (https://github.com/gerardbourguett/nye-next)";
-const YEAR = 2027; // Southern summer time is what matters; any recent New Year works.
+const YEAR = 2027; // The map also accounts for edition-specific changes, including Cuba.
 
 /** Standard offset, in minutes, of each stylesheet rule keyed by its first class. */
 const STANDARD: Record<string, number> = {
@@ -39,7 +39,11 @@ const SOUTHERN_SUMMER: Record<string, number> = {
 };
 
 /** Where IANA, not the map, is right at New Year: Morocco keeps UTC+1 outside Ramadan. */
-const IANA_OVERRIDES: Record<string, number> = { ma: 60, eh: 60 };
+const IANA_OVERRIDES: Record<string, number> = {
+  ma: 60,
+  eh: 60,
+  cu: resolveRolloverArrival("America/Havana", YEAR).offsetMinutes,
+};
 
 /**
  * Remote areas IANA folds into another zone or has none for, so their
@@ -120,22 +124,22 @@ for (const [name, offset] of offsetOf) {
 }
 if (mismatches.length) throw new Error(`Map regions disagree with IANA:\n${mismatches.join("\n")}`);
 
-const groups = new Map<number, string[]>();
+const groups = new Map<number, { name: string; d: string }[]>();
 for (const element of svg.matchAll(/<path\b([^>]*?)\bd="([^"]+)"/g)) {
   const name = /class="([^"\s]+)/.exec(element[1])?.[1];
   const offset = name === undefined ? undefined : offsetOf.get(name);
-  if (offset === undefined) continue;
-  groups.set(offset, [...(groups.get(offset) ?? []), element[2].replace(/\s+/g, " ").trim()]);
+  if (name === undefined || offset === undefined) continue;
+  groups.set(offset, [...(groups.get(offset) ?? []), { name, d: element[2].replace(/\s+/g, " ").trim() }]);
 }
 
 const offsets = [...groups.keys()].sort((a, b) => b - a);
 const box: Box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
-for (const d of [...groups.values()].flat()) extendBox(box, d);
+for (const { d } of [...groups.values()].flat()) extendBox(box, d);
 const pad = 6;
 const crop = [box.minX - pad, box.minY - pad, box.maxX - box.minX + 2 * pad, box.maxY - box.minY + 2 * pad]
   .map((value) => Math.round(value));
 const body = offsets.map((offset) =>
-  `<g id="o${offset}">${groups.get(offset)!.map((d) => `<path d="${d}"/>`).join("")}</g>`).join("\n");
+  `<g id="o${offset}">${groups.get(offset)!.map(({ name, d }) => `<path${name === "cu" ? ' data-region="cu"' : ""} d="${d}"/>`).join("")}</g>`).join("\n");
 writeFileSync("public/maps/time-zones.svg",
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewBox[1]} ${viewBox[2]}">\n${body}\n</svg>\n`);
 writeFileSync("data/map-offsets.json", `${JSON.stringify({
