@@ -64,3 +64,11 @@ test("watchHref carries a preview's query", () => {
   assert.equal(watchHref(stream, "at=2026-12-31T10%3A00%3A00.000Z&speed=60"),
     `/watch?slot=${stream.slotId}&stream=youtube%3Aabcdefghijk&at=2026-12-31T10%3A00%3A00.000Z&speed=60`);
 });
+
+test("a Havana stream is linked from the UTC−04:00 crossing in 2027", () => {
+  const havana: StreamOption = { ...studio, label: "Havana", zone: "America/Havana" };
+  const streams = crossingStreams([slot("7", "2027-01-01T04:00:00.000Z", [havana])], 2027);
+  assert.deepEqual(Object.keys(streams), ["-240"]);
+  assert.equal(streams[-240][0].city, "Havana");
+  assert.equal(watchHref(streams[-240][0]), `/watch?slot=${streams[-240][0].slotId}&stream=twitch%3Astudio_cam`);
+});

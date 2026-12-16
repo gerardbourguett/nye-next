@@ -104,6 +104,14 @@ export function resolveRolloverArrival(
   year: number,
 ): { offsetMinutes: number; arrivalUtcMs: number } {
   const guessUtcMs = Date.UTC(year, 0, 1, 0, 0, 0);
+  // Cuba retained UTC−04:00 for New Year 2027. Older ICU builds still
+  // report UTC−05:00; scope this correction to the affected crossing.
+  // https://www.iana.org/time-zones/releases/2026f
+  if (year === 2027 && zoneName === "America/Havana") {
+    const offsetMinutes = -240;
+    return { offsetMinutes, arrivalUtcMs: guessUtcMs - offsetMinutes * 60_000 };
+  }
+
   let offsetMinutes = offsetMinutesAt(zoneName, new Date(guessUtcMs));
   let arrivalUtcMs = guessUtcMs - offsetMinutes * 60_000;
 

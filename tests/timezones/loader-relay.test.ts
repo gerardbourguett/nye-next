@@ -65,3 +65,16 @@ test("default catalog remains compatible; supplied catalog is used, sorted and u
   const place = bundled.zones.find((z) => z.zoneName === "Africa/El_Aaiun");
   assert.equal(place?.countryCode, "EH", "Explicit IANA-backed baseline correction");
 });
+
+test("Havana crosses into 2027 at 04:00 UTC under IANA 2026f", () => {
+  assert.deepEqual(resolveRolloverArrival("America/Havana", 2027), {
+    offsetMinutes: -240,
+    arrivalUtcMs: Date.UTC(2027, 0, 1, 4),
+  });
+  const bands = getRelayBands(2027);
+  const havana = bands.find((band) => band.places.some((place) => place.zoneName === "America/Havana"));
+  assert.equal(havana?.offsetMinutes, -240);
+  assert.equal(havana?.arrivalUtc, "2027-01-01T04:00:00.000Z");
+  // Other editions still use the underlying timezone rules.
+  assert.equal(resolveRolloverArrival("America/Havana", 2026).offsetMinutes, -300);
+});
