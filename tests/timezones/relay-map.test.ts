@@ -21,3 +21,13 @@ test("the static map has one layer per listed offset and a sane crop", () => {
   assert.ok(width > 1000 && height > 500 && x > -50 && y > -50, map.viewBox.join(" "));
   assert.match(map.source, /public domain/);
 });
+
+test("Cuba's map geometry shares Havana's 2027 crossing", () => {
+  const svg = readFileSync("public/maps/time-zones.svg", "utf8");
+  const band = getRelayBands(2027).find((entry) => entry.places.some((place) => place.zoneName === "America/Havana"));
+  assert.ok(band);
+  const cubaLayers = [...svg.matchAll(/<g id="o(-?\d+)">([^\n]+)<\/g>/g)]
+    .filter(([, , paths]) => paths.includes('data-region="cu"'))
+    .map(([, offset]) => Number(offset));
+  assert.deepEqual(cubaLayers, [band.offsetMinutes]);
+});
